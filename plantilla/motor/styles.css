@@ -1,0 +1,26 @@
+@font-face{font-family:Orbitron;font-weight:700;src:url(fonts/orbitron-latin-700-normal.woff2)}
+@font-face{font-family:Orbitron;font-weight:900;src:url(fonts/orbitron-latin-900-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:500;src:url(fonts/poppins-latin-500-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:600;src:url(fonts/poppins-latin-600-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:700;src:url(fonts/poppins-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2)}
+html,body{margin:0;padding:0;background:#111;overflow:hidden}
+#stage{position:relative;width:1080px;height:1620px;overflow:hidden;background:#E8E3D9;font-family:Poppins,Inter,sans-serif}
+#paper{position:absolute;inset:0;background:url(tex/paper.png);}
+.scene{position:absolute;inset:0;overflow:hidden}
+.scene>svg,.scene>.layer{position:absolute;left:0;top:0;width:1080px;height:1620px}
+.layer{pointer-events:none}
+#vig{position:absolute;inset:0;background:url(tex/vig.png);pointer-events:none}
+#tooth{position:absolute;inset:-20px;background-size:1080px 1620px;pointer-events:none}
+#subs{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(to top,rgba(236,230,216,.96) 0%,rgba(236,230,216,.9) 45%,rgba(236,230,216,0) 100%);pointer-events:none}
+#subtxt{position:absolute;left:60px;right:60px;bottom:52px;text-align:center;font:600 43px/1.26 Poppins,Inter,sans-serif;color:#1d1d22;text-shadow:0 0 10px #ECE6D8,0 0 3px #ECE6D8;letter-spacing:.1px}
+#wipe{position:absolute;inset:0;pointer-events:none;display:none;overflow:hidden}
+#brand{position:absolute;left:0;right:0;top:26px;text-align:center;font:700 22px Orbitron,sans-serif;letter-spacing:5px;color:#454545;opacity:.8}
+.mt{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);line-height:1}
+.mt .katex{font-size:1em}
+.lbl{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);font-family:Poppins,Inter,sans-serif;font-weight:600;line-height:1.15}
+.orb{font-family:Orbitron,sans-serif;font-weight:700}
+.glow{position:absolute;border-radius:50%;pointer-events:none;filter:blur(10px);background:radial-gradient(closest-side,rgba(255,212,71,.55),rgba(255,212,71,0))}
+
+.mt [style*="#FFFDF5"]{text-shadow:0 0 14px rgba(255,205,90,.75),0 0 4px rgba(255,214,120,.6)}

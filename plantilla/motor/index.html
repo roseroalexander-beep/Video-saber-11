@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AlexRMate</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="styles.css"></head><body>
+<div id="stage"><div id="paper"></div><div id="scenes"></div><div id="vig"></div><div id="brand"></div><div id="subs"><div id="subtxt"></div></div><div id="tooth"></div><div id="wipe"></div></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="wc" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="3" seed="4" result="n1"/>
+ <feDisplacementMap in="SourceGraphic" in2="n1" scale="22" xChannelSelector="R" yChannelSelector="G" result="d"/>
+ <feGaussianBlur in="d" stdDeviation="1.6" result="b"/>
+ <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="9" result="n2"/>
+ <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.2" result="m"/>
+ <feComposite in="b" in2="m" operator="in"/></filter>
+<filter id="wcs" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="2" result="n1"/>
+ <feDisplacementMap in="SourceGraphic" in2="n1" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/>
+ <feGaussianBlur in="d" stdDeviation="1.1" result="b"/>
+ <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="5" result="n2"/>
+ <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.8 1.15" result="m"/>
+ <feComposite in="b" in2="m" operator="in"/></filter>
+<filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="blur14" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="gGold"><stop offset="0" stop-color="#FFE08A" stop-opacity=".95"/><stop offset=".45" stop-color="#E6BE62" stop-opacity=".45"/><stop offset="1" stop-color="#D6A83C" stop-opacity="0"/></radialGradient>
+<radialGradient id="gRed"><stop offset="0" stop-color="#FF8A6A" stop-opacity=".8"/><stop offset=".5" stop-color="#BD3434" stop-opacity=".32"/><stop offset="1" stop-color="#BD3434" stop-opacity="0"/></radialGradient>
+<radialGradient id="gWarm"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".9"/><stop offset=".6" stop-color="#F3D58A" stop-opacity=".28"/><stop offset="1" stop-color="#E6BE62" stop-opacity="0"/></radialGradient>
+<linearGradient id="gMist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4EFE3" stop-opacity="0"/><stop offset="1" stop-color="#F4EFE3" stop-opacity=".92"/></linearGradient>
+<linearGradient id="gBoard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171c2e"/><stop offset="1" stop-color="#0b1020"/></linearGradient>
+</defs></svg>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="timing.js"></script><script src="datos.js"></script>
+<script src="core.js"></script><script src="art.js"></script><script src="chars.js"></script><script src="rig.js"></script><script src="scenes.js"></script><script src="validar.js"></script><script src="main.js"></script>
+</body></html>

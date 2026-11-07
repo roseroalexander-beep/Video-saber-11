@@ -1,0 +1,28 @@
+{
+  "titulo": "AlexRMate · Misión 2 · El restaurante japonés",
+  "tema": "Sistemas de ecuaciones 2×2 – Regla de Cramer",
+  "moneda": "pesos colombianos (COP)",
+  "portada": {
+    "sobre": "MISIÓN 2 · EL RESTAURANTE JAPONÉS",
+    "titulo1": "¿CUÁNTO CUESTA",
+    "titulo2": "CADA SUSHI?",
+    "subtitulo": "Sistemas 2×2 – Regla de Cramer"
+  },
+  "sistema": { "a11": 2, "a12": 1, "b1": 25000, "a21": 1, "a22": 2, "b2": 20000 },
+  "esperado": { "D": 3, "Dx": 30000, "Dy": 15000, "x": 10000, "y": 5000 },
+  "intermedios": { "dx_p": 50000, "dx_s": 20000, "dy_p": 40000, "dy_s": 25000 },
+  "visibles_extra": ["50.000", "20.000", "40.000", "25.000"],
+  "contexto": {
+    "personajes": ["Haru", "Mika", "Sensei Aoki"],
+    "lugar": "restaurante japonés, noche lluviosa",
+    "x": "precio de una porción de sushi",
+    "y": "precio de una bebida",
+    "cuenta_haru": "2 porciones de sushi + 1 bebida = 25.000",
+    "cuenta_mika": "1 porción de sushi + 2 bebidas = 20.000",
+    "final": "el postre es gratis"
+  },
+  "cortes": [["p1d", "p2a"], ["p2h", "p3a"], ["p5h", "p6a"]],
+  "escenas": ["01_portada.js", "02_restaurante.js", "03_contexto.js", "04_pizarra.js", "05_cierre.js"],
+  "voz": { "velocidad": 0.95, "escala_pausas": 0.85 },
+  "nota": "Los números y la portada se leen de este archivo (validación y portada). Los textos y fórmulas de las escenas 3–5 todavía están escritos dentro de escenas/04_pizarra.js y 05_cierre.js: para otra misión hay que adaptarlos (ver README)."
+}

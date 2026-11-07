@@ -1,0 +1,7 @@
+_trabajo/
+modelos/
+*.mp4
+*.wav
+*.npy
+__pycache__/
+node_modules/
