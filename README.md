@@ -61,6 +61,10 @@ Personaje de «papel recortado con volumen» con la misma interfaz que `makePers
 - Luz de un lado (`aspecto.luz`, por defecto arriba a la derecha): base, sombra y brillo por pieza, contorno de color y sombra de papel entre capas.
 - Recetas: el mismo `aspecto` de `makePerson` más `peinado` (`corto`, `cola`), `cuerpo` (`h`, `m`), `iris`, `rubor`, `shoe`, `shirt`.
 - Las poses de mano se escriben en medidas de `makePerson` y se traducen al cuerpo nuevo. `crearActor` ahora pasa `paso` (largo real del paso de cada tramo), `animoDe`/`animoK` y expone `A.persona` y `A.ancla('cola'|'cuello'|'cabeza', t)`.
+- Fase 2: `A.hablar(t0, t1)` (boca por sílabas de `WORDS`), poses de mano `manoR`/`manoL` (`abierta`, `puno`, `senalar`, `pulgar`, `contar1..3`), nariz con contorno de perfil y cámara de planos con `crearCamara(cam, {…}).plano(t, { tipo: 'general'|'medio'|'primer', objetivo })`.
+
+## Escenarios (`motor/escenarios.js`, fase 2 del 29-nov-2026)
+Opcional, sin dependencias nuevas; se carga después de `engine.js` y todo vive dentro de `Escena` (no choca con nombres de los videos). Una luz compartida (`Escena.luzEscena`) gobierna sombras y colores de cielo, cordilleras, dunas, terreno, rocas, árboles (frondoso, palma de cera, cactus), cultivo de mora en espaldera, casa campesina de teja, observatorio, animales, aves, lluvia y un laboratorio contemporáneo completo con vidriería que burbujea, gotea y mide. `Escena.tinte(g)` unifica la escena de noche, de tarde o nublada. Criterios y catálogo en [`docs/guia-estilo.md`](docs/guia-estilo.md).
 
 ## Reglas que el motor ya cumple
 1080×1920, 30 fps; portada 5 s sin encabezado ni subtítulos (tiras: SABER 11, MATEMÁTICAS, tema, historieta, gancho, PREGUNTA NN); español en una línea en y 961 y en inglés a 60 px del borde; últimos segundos con «Sigue el enlace para adquirir material de estudio Saber 11 de Matemáticas»; textura de papel de lija; solo el MP4 con audio.

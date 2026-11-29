@@ -150,6 +150,7 @@ function makePersona2(parent, aspecto = {}) {
   const held = s('g', {}, capaBrazoCerca);
   const manoC = pieza(capaBrazoCerca, c.skin, 1.6), pulgarC = pieza(capaBrazoCerca, c.skin, 1.4), dedosC = s('path', { fill: 'none', stroke: p2borde(c.skin), 'stroke-width': .9, opacity: .6 }, capaBrazoCerca);
   const punoL = s('path', { fill: p2sombra(p2mix(c.coat, '#2a2140', .12)) }, capaBrazoLejos);
+  const dedosL = pieza(capaBrazoLejos, p2mix(c.skin, '#6b3f3a', .12), 1.3), dedosXC = pieza(capaBrazoCerca, c.skin, 1.3);
 
   // ---------------- geometría pura (también la usa crearActor) ----------------
   const st0 = { x: 0, y: 0, sc: 1, face: 1, d: 0, mood: 0, look: 0, crouch: 0, lift: 0 };
@@ -210,7 +211,7 @@ function makePersona2(parent, aspecto = {}) {
     const r = {}; for (const key in Bg) r[key] = lerp(A[key], Bg[key], k);
     const per = 3.1 + seed * .37, ph = ((t || 0) + seed) % per, bl = ph < .14 ? Math.sin(Math.PI * ph / .14) : 0;   // parpadeo
     r.oU *= 1 - .95 * bl; r.oL *= 1 - .6 * bl;
-    if (st.habla) r.op = Math.max(r.op, st.habla);
+    if (st.habla) { r.op = Math.max(r.op, st.habla * .8); r.mw *= 1 - st.habla * .18; }   // boca que habla (0–1)
     return r;
   }
   const geo = {
@@ -247,20 +248,28 @@ function makePersona2(parent, aspecto = {}) {
     const trT = `rotate(${p2r(G.pitch * 180 / Math.PI)} 0 ${p2r(G.hipY)})`;
     T(capaBrazoLejos, trT); T(capaTorso, trT); T(capaBrazoCerca, trT);
     // brazos
-    const brazo = (M, pu, Mn, Pg, dl, h, cd, mn, cerca) => {
+    const brazo = (M, pu, Mn, Pg, dl, h, cd, mn, cerca, Dx) => {
       const T2 = p2tubo([h, cd, mn], [B.brazo, B.brazo * .84, B.brazo * .68], L); M.set(T2.d, T2.sombra, T2.brillo);
       const a = Math.atan2(mn[1] - cd[1], mn[0] - cd[0]), ca = Math.cos(a), sa = Math.sin(a), R = p => [mn[0] + p[0] * ca - p[1] * sa, mn[1] + p[0] * sa + p[1] * ca];
       pu.setAttribute('d', p2poly([[-4, -6.2], [1, -6], [1, 6], [-4, 6.2]].map(R)));
+      // pose de la mano: 'abierta' | 'puno' | 'senalar' | 'pulgar' | 'contar1' | 'contar2' | 'contar3' (agarra sola si lleva algo)
       const agarra = cerca && held.childNodes.length > 0;
-      const palma = agarra ? [[0, -5], [9, -6.5], [14, -4], [15, 2], [11, 6], [1, 5.5]] : [[0, -5], [9, -6], [17, -4.5], [19, 0], [17, 4.5], [9, 6], [0, 5]];
+      const pm = agarra ? 'puno' : ((cerca ? G.st.manoR : G.st.manoL) || 'abierta');
+      const cerrada = pm !== 'abierta';
+      const palma = cerrada ? [[0, -5], [9, -6.5], [14, -4], [15, 2], [11, 6], [1, 5.5]] : [[0, -5], [9, -6], [17, -4.5], [19, 0], [17, 4.5], [9, 6], [0, 5]];
+      const extra = []; const dedo = (a, b) => extra.push(p2tubo([R(a), R([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .4]), R(b)], [3.9, 3.6, 3.2], L));
+      if (pm === 'senalar' || pm.startsWith('contar')) dedo([12, -3.2], [25, -3.6]);
+      if (pm === 'contar2' || pm === 'contar3') dedo([13, -.4], [25.5, .6]);
+      if (pm === 'contar3') dedo([12.5, 2.4], [23.5, 4.6]);
+      if (Dx) Dx.set(extra.map(e => e.d).join(' '), extra.map(e => e.sombra).join(' '), '');
       const pp = palma.map(R), sh3 = [[-2, lado * sa >= 0 ? 0 : -9], [22, lado * sa >= 0 ? 0 : -9], [22, lado * sa >= 0 ? 9 : 0], [-2, lado * sa >= 0 ? 9 : 0]].map(R);
       Mn.set(p2path(pp), p2poly(sh3), '');
-      if (Pg) { const th = [R([4, -4.5]), R(agarra ? [10, -8] : [10, -9.5]), R(agarra ? [13, -6] : [15, -8])]; const T3 = p2tubo(th, [5.4, 4.6, 4], L); Pg.set(T3.d, T3.sombra, '');
-        dl.setAttribute('d', agarra ? '' : `M${p2r(R([12, -1.5])[0])} ${p2r(R([12, -1.5])[1])} L${p2r(R([18, -1])[0])} ${p2r(R([18, -1])[1])} M${p2r(R([12, 2])[0])} ${p2r(R([12, 2])[1])} L${p2r(R([17.5, 2.5])[0])} ${p2r(R([17.5, 2.5])[1])}`); }
+      if (Pg) { const th = pm === 'pulgar' ? [R([5, -4.5]), R([5.5, -10]), R([5, -15])] : [R([4, -4.5]), R(cerrada ? [10, -8] : [10, -9.5]), R(cerrada ? [13, -6] : [15, -8])]; const T3 = p2tubo(th, [5.4, 4.6, 4], L); Pg.set(T3.d, T3.sombra, '');
+        dl.setAttribute('d', cerrada ? '' : `M${p2r(R([12, -1.5])[0])} ${p2r(R([12, -1.5])[1])} L${p2r(R([18, -1])[0])} ${p2r(R([18, -1])[1])} M${p2r(R([12, 2])[0])} ${p2r(R([12, 2])[1])} L${p2r(R([17.5, 2.5])[0])} ${p2r(R([17.5, 2.5])[1])}`); }
       return mn;
     };
-    brazo(mangaL, punoL, manoL, null, null, G.hL, G.cL, G.mL, false);
-    const mn = brazo(mangaC, punoC, manoC, pulgarC, dedosC, G.hC, G.cC, G.mC, true);
+    brazo(mangaL, punoL, manoL, null, null, G.hL, G.cL, G.mL, false, dedosL);
+    const mn = brazo(mangaC, punoC, manoC, pulgarC, dedosC, G.hC, G.cC, G.mC, true, dedosXC);
     T(held, `translate(${p2r(mn[0])} ${p2r(mn[1])})`);
     // torso (abrigo) con volumen de tres cuartos
     const sY = G.shY, hy = G.hipY;
@@ -359,10 +368,12 @@ function makePersona2(parent, aspecto = {}) {
       O.ceja.setAttribute('d', p2poly([...up, ...dn.reverse()]));
     });
     // nariz
-    const pBr = proy(G, 0, -4.5, 1.2), pTip = proy(G, 0, 6.3, 6), pBase = proy(G, 0, 9, 1.8), pNc = proy(G, -3.6, 8, 1.4), pNl = proy(G, 3.6, 8, 1.4);
+    const pBr = proy(G, 0, -4.5, 1.2), pTip = proy(G, 0, 6.3, 6.8), pBase = proy(G, 0, 9, 1.8), pNc = proy(G, -3.6, 8, 1.4), pNl = proy(G, 3.6, 8, 1.4);
     const ala = lado > 0 ? pNc : pNl;
     const pLado = proy(G, 1.6, -3, 1.2), pMej = proy(G, -6.5, 4, .4);
     narizBase.setAttribute('d', p2poly([[pBr[0], pBr[1]], [pTip[0], pTip[1]], [pBase[0], pBase[1]]]));
+    // de perfil la punta sale de la silueta: se le pone contorno al puente para que la nariz se lea
+    const sale = pTip[0] - silueta(G, 6)[1]; narizBase.setAttribute('stroke', sale > 0 ? p2borde(c.skin) : 'none'); narizBase.setAttribute('stroke-width', sale > 0 ? 1.6 : 0); narizBase.setAttribute('stroke-linejoin', 'round');
     nariz.setAttribute('d', lado > 0 ? p2path([[pBr[0] - .6, pBr[1] + 1], [pTip[0] - .8, pTip[1] - 1], [pBase[0], pBase[1]], [pNc[0], pNc[1]], [pMej[0], pMej[1]]]) : p2path([[pBr[0] + .6, pBr[1] + 1], [pTip[0] + .4, pTip[1] - 1], [pBase[0], pBase[1]], [pNl[0], pNl[1]]]));
     narizLn.setAttribute('d', `M${p2r(pLado[0])} ${p2r(pLado[1])} Q${p2r(pTip[0] + .6)} ${p2r(lerp(pLado[1], pTip[1], .6))} ${p2r(pTip[0])} ${p2r(pTip[1])} Q${p2r(pTip[0] - .2)} ${p2r(pTip[1] + 2.4)} ${p2r(pBase[0])} ${p2r(pBase[1])} M${p2r(lerp(pBase[0], pNc[0], .35))} ${p2r(pBase[1] + .2)} Q${p2r(pNc[0] - .6)} ${p2r(pNc[1] + 1.2)} ${p2r(pNc[0] - .8)} ${p2r(pNc[1] - 1.4)}`);
     narizBr.setAttribute('cx', p2r(pTip[0] - .8)); narizBr.setAttribute('cy', p2r(pTip[1] - 2.2));

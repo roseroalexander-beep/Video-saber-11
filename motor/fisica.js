@@ -235,7 +235,19 @@ function crearActor(parent, aspecto, o = {}) {
     xFin = x1; return t0 + T;
   };
   A.voltear = (t, f, d = .26) => { caras.push({ t, f, d }); caraFin = f; };
-  A.pose = (t, p, d = .35) => { if ('handR' in p) poseR.push({ t, v: p.handR ?? 'libre', dur: d }); if ('handL' in p) poseL.push({ t, v: p.handL ?? 'libre', dur: d }); if ('crouch' in p) poseC.push({ t, v: p.crouch, dur: d }); };
+  const manos = [], hablas = [];
+  A.pose = (t, p, d = .35) => { if ('handR' in p) poseR.push({ t, v: p.handR ?? 'libre', dur: d }); if ('handL' in p) poseL.push({ t, v: p.handL ?? 'libre', dur: d }); if ('crouch' in p) poseC.push({ t, v: p.crouch, dur: d });
+    if ('manoR' in p || 'manoL' in p) manos.push({ t: t + d * .4, R: p.manoR, L: p.manoL }); };
+  /* habla: la boca se mueve entre t0 y t1, por sílabas de las palabras de la voz (WORDS) si existen; si no, a ~5 sílabas/s */
+  A.hablar = (t0, t1) => hablas.push([t0, t1]);
+  const hablaAt = t => { for (const [a, b] of hablas) { if (t < a || t > b) continue;
+      const env = Math.min(1, (t - a) / .08, (b - t) / .08);
+      const W = typeof WORDS !== 'undefined' ? WORDS.find(w => t >= w[1] && t <= w[2]) : null;
+      if (W) { const sil = Math.max(1, Math.round(W[0].length / 2.6)), u = (t - W[1]) / Math.max(.05, W[2] - W[1]); return env * (.25 + .75 * Math.abs(Math.sin(Math.PI * sil * u))); }
+      if (typeof WORDS !== 'undefined' && WORDS.length) return 0;
+      return env * (.3 + .7 * Math.abs(Math.sin(t * Math.PI * 5 + Math.sin(t * 3.1) * .8))); }
+    return 0; };
+  const manoAt = (t, k) => { let v; for (const e of manos.slice().sort((x, y) => x.t - y.t)) { if (e.t > t) break; if (e[k] !== undefined) v = e[k]; } return v; };
   A.animo = (t, m) => animos.push([t, m]);
   A.mirar = (t, obj) => miradas.push([t, obj]);
   A.respingo = (t, f = 1) => resp.push([t, 230 * f]);
@@ -294,7 +306,7 @@ function crearActor(parent, aspecto, o = {}) {
     const x = TB.get(t, 0), f0 = TB.get(t, 3), f = Math.sign(f0 || 1) * Math.max(.07, Math.abs(f0));
     const hr = poseRf(t), hl = poseLf(t), [animoDe, animoK] = animoMezcla(t);
     return { x, y: suelo(x), sc, face: f, d: TB.get(t, 2), paso: S / segK(t), moving: true, mood: animoAt(t), animoDe, animoK, look: TB.get(t, 6), crouch: A._crouch(t), lift: TB.get(t, 5),
-      lean: TB.get(t, 4), handR: hr === 'libre' ? undefined : hr, handL: hl === 'libre' ? undefined : hl };
+      lean: TB.get(t, 4), handR: hr === 'libre' ? undefined : hr, handL: hl === 'libre' ? undefined : hl, habla: hablaAt(t), manoR: manoAt(t, 'R'), manoL: manoAt(t, 'L') };
   };
   const shY = st => { const n = st.d / S, u = n - Math.floor(n); return -150 - Math.abs(Math.sin(Math.PI * u)) * 4 + st.crouch * 22 * .9; };
   const mundo = (st, lx, ly) => { const px = st.x + st.sc * (geo ? (Math.sign(st.face) || 1) : st.face) * lx, py = st.y + st.sc * (ly - st.lift), a = st.lean * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), dx = px - st.x, dy = py - st.y; return [st.x + dx * c - dy * sn, st.y + dx * sn + dy * c]; };
@@ -405,4 +417,31 @@ function sonarChoques(M, op = {}) {
     else if (c.v > 90) sfx('thud', c.t, clamp(c.v / 700, .15, .6) * (op.rebote ?? 1));
   }
   for (const e of M.sucesos) if (e.tipo === 'arranque') sfx('paper', e.t, .9);
+}
+
+/* ============================== CÁMARA ============================== */
+/* crearCamara(cam, {ancho, alto, limites:{x0,x1,y0,y1}}) · plano(t, {tipo:'general'|'medio'|'primer'|número, objetivo:[x,y] | t→[x,y], dur, corte})
+   upd(t, [dx,dy]) aplica la transformación al grupo de la escena. Planos más cercanos en los momentos de emoción:
+   el personaje 2.0 es vectorial, así que el primer plano muestra el rostro completo sin perder calidad. */
+function crearCamara(cam, o = {}) {
+  const W = o.ancho ?? 1010, H = o.alto ?? 720, Z = { general: 1, medio: 1.75, primer: 2.9 }, P = [], lim = o.limites;
+  const objetivo = (ob, t) => typeof ob === 'function' ? ob(t) : (ob || [W / 2, H / 2]);
+  const C = {
+    plano(t, op = {}) { P.push({ t, z: typeof op.tipo === 'number' ? op.tipo : Z[op.tipo || 'general'], ob: op.objetivo, dur: op.corte ? 0 : (op.dur ?? .8), deriva: op.deriva ?? .015 }); P.sort((a, b) => a.t - b.t); return C; },
+    estado(t) {
+      if (!P.length) return { z: 1, x: W / 2, y: H / 2 };
+      let prev = { z: 1, ob: null, t: -1e9, dur: 0 }, cur = P[0];
+      for (const p of P) { if (p.t <= t) { prev = cur === p ? prev : cur; cur = p; } }
+      const i = P.indexOf(cur); prev = i > 0 ? P[i - 1] : { z: P[0].z, ob: P[0].ob, t: -1e9, dur: 0, deriva: 0 };
+      if (t < P[0].t) cur = prev = P[0];
+      const k = cur.dur ? inOut(clamp((t - cur.t) / cur.dur)) : 1;
+      const a = objetivo(prev.ob, t), b = objetivo(cur.ob, t);
+      const z = lerp(prev.z, cur.z, k) * (1 + (cur.deriva || 0) * clamp((t - cur.t) / 4));   // acercamiento lento dentro del plano
+      let x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k);
+      if (lim) { const hw = W / 2 / z, hh = H / 2 / z; x = clamp(x, lim.x0 + hw, lim.x1 - hw); y = clamp(y, lim.y0 + hh, lim.y1 - hh); }
+      return { z, x, y };
+    },
+    upd(t, extra = [0, 0]) { const e = C.estado(t); T(cam, `translate(${(W / 2 + extra[0]).toFixed(2)} ${(H / 2 + extra[1]).toFixed(2)}) scale(${e.z.toFixed(4)}) translate(${(-e.x).toFixed(2)} ${(-e.y).toFixed(2)})`); return e; },
+  };
+  return C;
 }
