@@ -211,13 +211,14 @@ function crearMundo(o = {}) {
    reaccionar(tCausa, {animo, mirar, pose, retardo}) · respingo(t, f) · empujon(t, grados/s) · cargar(t0, t1, peso)
    hornear() · upd(t) · mano(t) / pie(t) / punto(t, lx, ly, cabeza) en coordenadas del mundo · pisadas[] */
 function crearActor(parent, aspecto, o = {}) {
-  const sc = o.sc ?? 1.2, suelo = o.suelo || (() => o.y ?? 600), S = 26, seed = aspecto.seed || 1, dur = o.dur ?? DUR;
+  const sc = o.sc ?? 1.2, suelo = o.suelo || (() => o.y ?? 600), seed = aspecto.seed || 1, dur = o.dur ?? DUR;
   const atras = s('g', {}, parent), wrap = s('g', {}, parent), delante = s('g', {}, parent);
-  const upd = makePerson(wrap, aspecto);
+  // fábrica del personaje: makePerson (por defecto) o cualquiera con la misma interfaz, p. ej. makePersona2
+  const upd = (o.fabrica || makePerson)(wrap, aspecto), geo = upd.geo || null, S = upd.paso || 26;
   // la cola de caballo y la punta de la bufanda de makePerson se mueven con un seno: se ocultan y las reemplaza crearCadena
-  if (aspecto.pony) { const p = [...upd.g.querySelectorAll('path')].find(e => e.getAttribute('fill') === aspecto.hair); if (p) p.style.display = 'none'; }
-  if (aspecto.scarf) { const p = [...upd.g.querySelectorAll('path')].filter(e => e.getAttribute('fill') === aspecto.scarf); if (p.length > 1) p[p.length - 1].style.display = 'none'; }
-  const A = { sc, upd, atras, delante, wrap, held: upd.held, pisadas: [] };
+  if (!geo && aspecto.pony) { const p = [...upd.g.querySelectorAll('path')].find(e => e.getAttribute('fill') === aspecto.hair); if (p) p.style.display = 'none'; }
+  if (!geo && aspecto.scarf) { const p = [...upd.g.querySelectorAll('path')].filter(e => e.getAttribute('fill') === aspecto.scarf); if (p.length > 1) p[p.length - 1].style.display = 'none'; }
+  const A = { sc, upd, persona: upd, atras, delante, wrap, held: upd.held, pisadas: [] };   // A.persona: el personaje (A.upd pasa a ser el dibujo del actor)
   const segs = [], caras = [], poseR = [], poseL = [], poseC = [], animos = [[-1e9, o.animo ?? 0]], miradas = [], resp = [], leanImp = [], anticip = [], cargas = [];
   let xFin = o.x ?? 0, caraFin = o.cara ?? 1;
   A.caminar = (t0, x1, op = {}) => {
@@ -262,7 +263,7 @@ function crearActor(parent, aspecto, o = {}) {
     const V = new Float32Array(TB.N), Acc = new Float32Array(TB.N);
     for (let i = 0; i < TB.N; i++) { const t = i * dt, x = xAt(t); d += Math.abs(x - xp) / sc * segK(t - dt / 2); const v = i ? (x - xp) / dt : 0;
       V[i] = v; TB.set(i, 0, x); TB.set(i, 2, d); TB.set(i, 3, caraAt(t));
-      const j = Math.floor(d / S + 1e-4); if (j > jPrev && Math.abs(v) > 1) { const f = Math.sign(caraAt(t)) || 1; A.pisadas.push({ t, x: x + f * sc * (S / 2 + 6), y: suelo(x + f * sc * (S / 2 + 6)), lado: j % 2 }); } jPrev = j; xp = x; }
+      const j = Math.floor(d / S + 1e-4); if (j > jPrev && Math.abs(v) > 1) { const f = Math.sign(caraAt(t)) || 1, hx = geo ? geo.huella : S / 2 + 6; A.pisadas.push({ t, x: x + f * sc * hx, y: suelo(x + f * sc * hx), lado: j % 2 }); } jPrev = j; xp = x; }
     for (let i = 0; i < TB.N; i++) { const a = (V[Math.min(TB.N - 1, i + 3)] - V[Math.max(0, i - 3)]) / (6 * dt); Acc[i] = a; TB.set(i, 1, V[i]); }
     const vAt = t => TB.get(t, 1), aAt = t => Acc[Math.min(TB.N - 1, Math.max(0, Math.round(t * hz)))];
     poseC.sort((a, b) => a.t - b.t);
@@ -286,23 +287,32 @@ function crearActor(parent, aspecto, o = {}) {
   A.vel = t => TB.get(t, 1);
   A.cara = t => TB.get(t, 3);
   A.x = t => TB.get(t, 0);
+  // ánimo anterior y mezcla (0→1 en 0,2 s): makePerson lo ignora; persona2 mezcla los gestos
+  const animoMezcla = t => { const L = animos.slice().sort((a, b) => a[0] - b[0]); let i = -1; for (let k = 0; k < L.length; k++) if (L[k][0] <= t) i = k;
+    if (i <= 0) return [L[0][1], 1]; return [L[i - 1][1], smooth(clamp((t - L[i][0]) / .2))]; };
   A.estado = t => {
     const x = TB.get(t, 0), f0 = TB.get(t, 3), f = Math.sign(f0 || 1) * Math.max(.07, Math.abs(f0));
-    const hr = poseRf(t), hl = poseLf(t);
-    return { x, y: suelo(x), sc, face: f, d: TB.get(t, 2), moving: true, mood: animoAt(t), look: TB.get(t, 6), crouch: A._crouch(t), lift: TB.get(t, 5),
+    const hr = poseRf(t), hl = poseLf(t), [animoDe, animoK] = animoMezcla(t);
+    return { x, y: suelo(x), sc, face: f, d: TB.get(t, 2), paso: S / segK(t), moving: true, mood: animoAt(t), animoDe, animoK, look: TB.get(t, 6), crouch: A._crouch(t), lift: TB.get(t, 5),
       lean: TB.get(t, 4), handR: hr === 'libre' ? undefined : hr, handL: hl === 'libre' ? undefined : hl };
   };
   const shY = st => { const n = st.d / S, u = n - Math.floor(n); return -150 - Math.abs(Math.sin(Math.PI * u)) * 4 + st.crouch * 22 * .9; };
-  const mundo = (st, lx, ly) => { const px = st.x + st.sc * st.face * lx, py = st.y + st.sc * (ly - st.lift), a = st.lean * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), dx = px - st.x, dy = py - st.y; return [st.x + dx * c - dy * sn, st.y + dx * sn + dy * c]; };
+  const mundo = (st, lx, ly) => { const px = st.x + st.sc * (geo ? (Math.sign(st.face) || 1) : st.face) * lx, py = st.y + st.sc * (ly - st.lift), a = st.lean * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), dx = px - st.x, dy = py - st.y; return [st.x + dx * c - dy * sn, st.y + dx * sn + dy * c]; };
   function ik(sx, sy, tx, ty, l1, l2, bend) { let dx = tx - sx, dy = ty - sy, dd = Math.hypot(dx, dy); const mx = l1 + l2 - .5; if (dd > mx) { dx *= mx / dd; dy *= mx / dd; dd = mx; } if (dd < 1) dd = 1;
     const a = Math.atan2(dy, dx), b = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1)) * bend; return [sx + Math.cos(a + b) * l1, sy + Math.sin(a + b) * l1, sx + dx, sy + dy]; }
   /* mano delantera en el mundo (misma cinemática inversa que makePerson): para sujetar objetos y soltarlos con la velocidad real de la mano */
-  A.mano = (t, dx = 0, dy = 0) => { const st = A.estado(t), y0 = shY(st), sF = [10, y0 + 12], h = st.handR ? [sF[0] + st.handR[0], sF[1] + st.handR[1]] : [sF[0] + 8 - swingAt(t), sF[1] + 58];
+  A.mano = (t, dx = 0, dy = 0) => { if (geo) { const st = A.estado(t), [lx, ly] = geo.mano(st, t, dx, dy); return mundo(Object.assign({}, st, { lift: 0 }), lx, ly); }
+    const st = A.estado(t), y0 = shY(st), sF = [10, y0 + 12], h = st.handR ? [sF[0] + st.handR[0], sF[1] + st.handR[1]] : [sF[0] + 8 - swingAt(t), sF[1] + 58];
     const [, , ex, ey] = ik(sF[0], sF[1], h[0], h[1], 30, 28, 1); return mundo(st, ex + dx, ey + dy); };
+  /* puntos con nombre del personaje: 'cola' (nuca), 'cuello' (bufanda), 'cabeza' (para mirar a alguien) */
+  A.ancla = (nombre, t) => { const st = A.estado(t);
+    if (geo) { const [lx, ly] = geo.ancla(nombre, st, t); return mundo(Object.assign({}, st, { lift: 0 }), lx, ly); }
+    return nombre === 'cola' ? A.punto(t, -22, -38, true) : nombre === 'cuello' ? A.cuello(t) : A.punto(t, 0, -30, true); };
   A.punto = (t, lx, ly, cabeza) => { const st = A.estado(t); if (cabeza) { const y0 = shY(st), r = (st.look * 8 + jit(t, seed * 9, 1.2)) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r); return mundo(st, 2 + lx * c - ly * sn, y0 - 2 + lx * sn + ly * c); } return mundo(st, lx, ly); };
-  A.cuello = t => { const st = A.estado(t); return mundo(st, -14, shY(st) + 12); };
+  A.cuello = t => { if (geo) return A.ancla('cuello', t); const st = A.estado(t); return mundo(st, -14, shY(st) + 12); };
   /* pie que va adelante (para patadas y tropiezos) */
-  A.pie = t => { const st = A.estado(t), n = st.d / S, j = Math.floor(n), u = n - j, step = j % 2 === 0, pl = k => k * S - st.d, lift = Math.sin(Math.PI * minJerk(u)) * 10;
+  A.pie = t => { if (geo) { const st = A.estado(t), [lx, ly] = geo.pie(st); return mundo(Object.assign({}, st, { lift: 0 }), lx, ly); }
+    const st = A.estado(t), n = st.d / S, j = Math.floor(n), u = n - j, step = j % 2 === 0, pl = k => k * S - st.d, lift = Math.sin(Math.PI * minJerk(u)) * 10;
     const kA = step ? j : j - 1, kB = step ? j - 1 : j; let fa, fb;
     if (step) { fa = [pl(kA), 0]; fb = [lerp(pl(kB), pl(kB + 2), minJerk(u)), -lift]; } else { fb = [pl(kB), 0]; fa = [lerp(pl(kA), pl(kA + 2), minJerk(u)), -lift]; }
     const lead = fa[0] > fb[0] ? fa : fb; return mundo(st, lead[0] + S / 2 + 6, lead[1]); };
