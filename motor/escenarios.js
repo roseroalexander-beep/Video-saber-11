@@ -811,5 +811,453 @@ function laboratorio(g, o = {}) {
   upd.meson = mTop; return upd;
 }
 
-return { ESC, HORAS, tinte, luzEscena, tono, lejania, ladoSol, suaveD, polyD, fbm1, degradado, cielo, cordillera, dunas, terreno, rocas, lluvia, aves, hojaCompuesta, arbol, cultivoMora, casa, observatorio, gallina, vaca, mariposas, vaso, erlenmeyer, aforado, laboratorio };
+/* ============================== AGUA ============================== */
+/* rio(g, {w, lejos, cerca, color, corriente, rocas:[{x,y,r}], orillas, colorOrilla, semilla}) → upd(t)
+   Río en perspectiva: color que pasa del reflejo del cielo (lejos) al agua profunda (cerca), reflejo de la orilla lejana
+   que ondula por franjas, líneas de corriente más rápidas y largas cerca del espectador, brillo del sol (o de la luna),
+   piedras con espuma aguas arriba y estela aguas abajo, orilla cercana con piedras y juncos que se mecen. */
+function rio(g, o = {}) {
+  const W = o.w ?? 1010, yF = o.lejos ?? 470, yN = o.cerca ?? 640, col = o.color ?? '#3f8f9a', R = rng(o.semilla ?? 61), v0 = o.corriente ?? 40, G = s('g', {}, g), P = ESC.pal, noche = ESC.hora === 'noche';
+  const borde = x => yN + 10 * (fbm1(x / 160, (o.semilla ?? 61) + 3, 3) - .5);
+  let d = `M-30 ${yF} L${W + 30} ${yF}`; for (let x = W + 30; x >= -30; x -= 15) d += ` L${x} ${f1(borde(x))}`; d += ' Z';
+  s('path', { d, fill: degradado(G, [[0, mixc(P.cielo[2], col, .35)], [.3, mixc(P.cielo[1], col, .62)], [1, tono(col, -.3)]]) }, G);
+  const clip = clipCon(G, d), agua = s('g', { 'clip-path': clip }, G);
+  // reflejo de la orilla lejana en franjas que ondulan
+  const colO = o.colorOrilla ?? '#4f7a45', id = uid('rf'); let dr = `M-40 ${yF}`; for (let x = -40; x <= W + 40; x += 20) dr += ` L${x} ${f1(yF + 10 + 26 * fbm1(x / 90, 9, 3))}`; dr += ` L${W + 40} ${yF} Z`;
+  s('path', { id, d: dr, fill: tono(colO, -.25) }, defsDe(G));
+  const franjas = []; for (let k = 0; k < 9; k++) { const y0 = yF + k * 5, cid = uid('fr'), cp = s('clipPath', { id: cid }, defsDe(G)); s('rect', { x: -50, y: y0, width: W + 100, height: 5.2 }, cp);
+    const fg = s('g', { 'clip-path': `url(#${cid})`, opacity: f1(.55 - k * .04) }, agua); s('use', { href: '#' + id }, fg); franjas.push([fg, k]); }
+  s('rect', { x: -30, y: yF, width: W + 60, height: 3, fill: '#fff', opacity: .35 }, agua);
+  // brillo del astro: columna de destellos bajo el sol o la luna
+  const brillos = []; const sx = ESC.sol[0];
+  for (let k = 0; k < 46; k++) { const u = R(), y = yF + (yN - yF) * Math.pow(u, 1.2), ancho = 18 + 90 * u; brillos.push([s('ellipse', { cx: f1(sx + (R() - .5) * ancho), cy: f1(y), rx: f1(2 + 9 * u * R()), ry: f1(.8 + 1.2 * u), fill: noche ? '#e9ecff' : '#fffbe6', opacity: 0 }, agua), R() * 6, 2 + R() * 3]); }
+  // líneas de corriente
+  const lineas = []; for (let k = 0; k < (o.lineas ?? 80); k++) { const u = R(), y = yF + (yN - yF) * Math.pow(u, 1.3) + 4, L = 10 + 46 * u, w = .7 + 1.6 * u;
+    lineas.push([s('path', { d: `M0 0 q${f1(L / 2)} ${f1(-1.5 - u * 2)} ${f1(L)} 0`, fill: 'none', stroke: noche ? '#c9d2ff' : '#ffffff', 'stroke-width': f1(w), 'stroke-linecap': 'round', opacity: f1(.18 + .32 * u) }, agua), R() * (W + 200), y, v0 * (.35 + u * 1.1) * (.8 + R() * .4)]); }
+  // piedras con espuma y estela
+  const espumas = [];
+  (o.rocas || []).forEach(({ x, y, r }, i) => { const rg = s('g', {}, agua);
+    for (let k = 0; k < 3; k++) espumas.push([s('path', { d: `M${f1(x + r * .4)} ${f1(y - r * .1 + k * 2)} l${f1(r * (1.6 + k))} ${f1(-r * .25 * (k + 1) * .5)} M${f1(x + r * .4)} ${f1(y + r * .25 + k * 2)} l${f1(r * (1.6 + k))} ${f1(r * .25 * (k + 1) * .6)}`, stroke: '#fff', 'stroke-width': 1.4, fill: 'none', opacity: .5, 'stroke-linecap': 'round' }, rg), k, 'estela']);
+    const pts = []; for (let q = 0; q < 9; q++) { const a = Math.PI + q / 8 * Math.PI; pts.push([x + Math.cos(a) * r * (1 + (R() - .5) * .3), y + Math.sin(a) * r * .75 * (1 + (R() - .5) * .3)]); }
+    s('path', { d: suaveD(pts, true), fill: degradado(G, [[0, '#9a958a'], [1, '#5d5850']]) }, G);
+    s('path', { d: `M${f1(x - r * .6)} ${f1(y - r * .55)} q${f1(r * .4)} ${f1(-r * .3)} ${f1(r * .8)} ${f1(-r * .1)}`, stroke: '#fff', 'stroke-width': 1.4, opacity: .35, fill: 'none' }, G);
+    for (let k = 0; k < 4; k++) espumas.push([s('ellipse', { cx: f1(x - r * .9 + k * r * .25), cy: f1(y + 1), rx: f1(r * .35), ry: f1(r * .12), fill: '#fff', opacity: .6 }, G), k + i * 2, 'espuma']); });
+  // orilla cercana: barro, piedras y juncos
+  const juncos = [];
+  if (o.orillas !== false) {
+    let dn = `M-30 ${H0(-30)}`; function H0(x) { return f1(borde(x) - 2); } for (let x = -30; x <= W + 30; x += 15) dn += ` L${x} ${H0(x)}`; dn += ` L${W + 30} ${yN + 200} L-30 ${yN + 200} Z`;
+    s('path', { d: dn, fill: degradado(G, [[0, '#7a6a52'], [.12, '#8c7b5c'], [1, '#6b8a4a']]) }, G);
+    s('path', { d: dn, fill: 'none', stroke: '#fff', 'stroke-width': 1.2, opacity: .25 }, G);
+    for (let k = 0; k < 40; k++) { const x = R() * W, y = borde(x) + 3 + R() * 14, r = 2 + R() * 6; s('ellipse', { cx: f1(x), cy: f1(y), rx: f1(r * 1.3), ry: f1(r * .7), fill: mixc('#8f8778', '#bdb5a4', R()) }, G); s('ellipse', { cx: f1(x - r * .3), cy: f1(y - r * .25), rx: f1(r * .5), ry: f1(r * .2), fill: '#fff', opacity: .3 }, G); }
+    for (let k = 0; k < (o.juncos ?? 14); k++) { const x = R() * W, y = borde(x) + 8 + R() * 10, J = s('g', {}, G), h = 30 + R() * 40;
+      for (let q = 0; q < 7; q++) { const a = (q - 3) * 7 + (R() - .5) * 6, hx = Math.sin(a * Math.PI / 180) * h, hy = -Math.cos(a * Math.PI / 180) * h * (.7 + R() * .3);
+        s('path', { d: `M${f1(x)} ${f1(y)} q${f1(hx * .3)} ${f1(hy * .6)} ${f1(hx)} ${f1(hy)}`, stroke: mixc('#4e7a3a', '#9bb35a', R()), 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, J); }
+      if (R() < .5) s('rect', { x: f1(x - 1.6), y: f1(y - h * .95), width: 3.2, height: f1(h * .18), rx: 1.6, fill: '#6b4a2a' }, J);
+      juncos.push([J, x, y, R() * 6]); }
+  }
+  // orilla lejana: borde de pasto con arbustos
+  if (o.orillas !== false) { s('rect', { x: -30, y: yF - 4, width: W + 60, height: 5, fill: tono(colO, -.1) }, G);
+    for (let k = 0; k < 26; k++) { const x = R() * W, r = 6 + R() * 12; s('ellipse', { cx: f1(x), cy: f1(yF - r * .4), rx: f1(r * 1.4), ry: f1(r * .8), fill: lejania(mixc(colO, '#2f5a30', R()), .2) }, G); } }
+  return t => {
+    franjas.forEach(([fg, k]) => T(fg, `translate(${f1(Math.sin(t * 1.3 + k * .9) * (2 + k * 1.2))} 0)`));
+    brillos.forEach(([e, ph, fr]) => e.setAttribute('opacity', f1(Math.max(0, Math.sin(t * fr + ph)) * (noche ? .6 : .85))));
+    lineas.forEach(([e, x0, y, v]) => { const x = ((x0 + v * t) % (W + 200)) - 100; T(e, `translate(${f1(x)} ${f1(y + Math.sin(t * 1.7 + x0) * .8)})`); });
+    espumas.forEach(([e, k, tipo]) => e.setAttribute('opacity', f1(tipo === 'espuma' ? .35 + .35 * Math.abs(Math.sin(t * 3 + k)) : .25 + .3 * Math.abs(Math.sin(t * 2.2 + k * 1.3)))));
+    const vw = ESC.viento(t); juncos.forEach(([J, x, y, ph]) => T(J, `rotate(${f1(Math.sin(t * 1.8 + ph) * 3 + vw * .02)} ${f1(x)} ${f1(y)})`));
+  };
+}
+
+/* mar(g, {w, horizonte, orilla, color, arena, semilla}) → upd(t)
+   Mar abierto: horizonte nítido con bruma, degradado del azul profundo al turquesa, crestas que avanzan hacia la orilla,
+   brillo del sol, y la orilla con el agua que sube y baja (resaca) dejando arena mojada y espuma. */
+function mar(g, o = {}) {
+  const W = o.w ?? 1010, yH = o.horizonte ?? 380, yO = o.orilla ?? 600, col = o.color ?? '#1f8fa6', R = rng(o.semilla ?? 71), G = s('g', {}, g), P = ESC.pal, noche = ESC.hora === 'noche';
+  s('rect', { x: -30, y: yH, width: W + 60, height: yO - yH + 40, fill: degradado(G, [[0, mixc(P.cielo[2], tono(col, -.35), .7)], [.25, tono(col, -.15)], [.75, col], [1, mixc(col, '#7fe0d2', .55)]]) }, G);
+  s('rect', { x: -30, y: yH - 2, width: W + 60, height: 8, fill: P.aire, opacity: .55 }, G);
+  const crestas = []; for (let k = 0; k < 34; k++) { const u = R(), L = 20 + 120 * u;
+    crestas.push([s('path', { d: `M0 0 q${f1(L / 2)} ${f1(-2 - 3 * u)} ${f1(L)} 0`, fill: 'none', stroke: '#fff', 'stroke-width': f1(.8 + 2 * u), opacity: f1(.2 + .3 * u), 'stroke-linecap': 'round' }, G), R() * W, u, R() * 10]); }
+  const brillos = []; for (let k = 0; k < 40; k++) { const u = R(), y = yH + 4 + (yO - yH - 30) * Math.pow(u, 1.4); brillos.push([s('ellipse', { cx: f1(ESC.sol[0] + (R() - .5) * (20 + 140 * u)), cy: f1(y), rx: f1(2 + 10 * u * R()), ry: f1(.7 + u), fill: noche ? '#e9ecff' : '#fffbe6', opacity: 0 }, G), R() * 6, 2 + R() * 3]); }
+  const arena = o.arena ?? '#ecd9b0';
+  s('rect', { x: -30, y: yO - 8, width: W + 60, height: 300, fill: degradado(G, [[0, tono(arena, -.18)], [.25, arena], [1, tono(arena, .1)]]) }, G);
+  const mojada = s('path', { fill: tono(arena, -.3), opacity: .55 }, G), lengua = s('path', { fill: mixc(col, '#bff3ea', .6), opacity: .75 }, G), espuma = s('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .9 }, G);
+  for (let k = 0; k < 30; k++) s('circle', { cx: f1(R() * W), cy: f1(yO + 30 + R() * 200), r: f1(.8 + R() * 1.6), fill: tono(arena, -.35), opacity: .6 }, G);
+  const linea = (y0, a, ph) => { let d = `M-30 ${f1(y0)}`; for (let x = -30; x <= W + 30; x += 20) d += ` L${x} ${f1(y0 + a * Math.sin(x / 70 + ph) + 3 * Math.sin(x / 23 + ph * 2))}`; return d; };
+  return t => {
+    crestas.forEach(([e, x0, u, ph]) => { const ciclo = (t * .12 + ph) % 1, y = yH + 6 + (yO - yH - 10) * Math.pow((u * .6 + ciclo * .4), 1.3); T(e, `translate(${f1((x0 + t * 6) % (W + 140) - 70)} ${f1(y)})`); e.setAttribute('opacity', f1(Math.sin(ciclo * Math.PI) * (.2 + .35 * u))); });
+    brillos.forEach(([e, ph, fr]) => e.setAttribute('opacity', f1(Math.max(0, Math.sin(t * fr + ph)) * .85)));
+    const sw = Math.sin(t * .9), y1 = yO + 14 + 14 * sw, y2 = yO + 26 + 10 * Math.max(sw, Math.sin(t * .9 - .6));
+    lengua.setAttribute('d', linea(y1, 4, t * .5) + ` L${W + 30} ${yO - 10} L-30 ${yO - 10} Z`); espuma.setAttribute('d', linea(y1, 4, t * .5));
+    mojada.setAttribute('d', linea(y2, 3, t * .3) + ` L${W + 30} ${yO - 10} L-30 ${yO - 10} Z`);
+  };
+}
+
+/* ============================== CULTIVOS ============================== */
+/* cafeto(g, x, y, esc, R) → grupo · arbusto cónico: ramas en pisos con hojas opuestas brillantes y nudos con cerezas
+   (verdes, amarillas, rojas y vino). Lo usa cafetal(); también sirve suelto. */
+function cafeto(g, x, y, e, R, o = {}) {
+  const G = s('g', {}, g), H = 130 * e, hoja = '#2c5a32', brillo = '#6aa35a', pisos = e > .6 ? 7 : 5, mad = o.madurez ?? .6, det = e > .55, ls = ladoSol(x);
+  s('ellipse', { cx: f1(x), cy: f1(y + 2), rx: f1(46 * e), ry: f1(6 * e), fill: '#2a2018', opacity: .28 }, G);
+  // masa de follaje cónica (oscura) que llena los huecos entre hojas
+  const cono = []; for (let i = 0; i <= 12; i++) { const u = i / 12, a = Math.PI * u; cono.push([x - Math.cos(a) * 48 * e * (.75 + .25 * Math.sin(a * 3 + x)), y - 8 * e - Math.sin(a) * H * .9 * (u < .5 ? .9 + u * .2 : 1.1 - u * .2)]); }
+  s('path', { d: suaveD([[x - 50 * e, y - 6 * e], ...cono.slice(1, -1), [x + 50 * e, y - 6 * e]], true), fill: degradado(G, [[0, '#1d3f24'], [1, '#26502c']]) }, G);
+  s('path', { d: `M${f1(x)} ${f1(y)} L${f1(x)} ${f1(y - 14 * e)}`, stroke: '#5a4030', 'stroke-width': f1(3.4 * e + .6), 'stroke-linecap': 'round' }, G);
+  for (let p = 0; p < pisos; p++) { const u = (p + 1) / pisos, yy = y - H + H * u * .88, L = (8 + 44 * Math.sqrt(u)) * e, luz = 1 - u * .6;
+    for (const sd of [-1, 1]) { const xe = x + sd * L, ye = yy + 10 * e * u;
+      const nh = det ? 5 : 3; for (let k = 0; k < nh; k++) { const v = (k + .6) / nh, hx = lerp(x, xe, v), hy = lerp(yy, ye, v * v), lw = (19 - k * 1.6) * e;
+        for (const lado of [-1, 1]) { const ang = sd * (lado > 0 ? 115 : 65) + (R() - .5) * 20, cx = hx + Math.cos((ang - 90) * Math.PI / 180) * lw * .45, cy = hy + Math.sin((ang - 90) * Math.PI / 180) * lw * .28;
+          const c = mixc(hoja, sd === ls ? brillo : '#1f4426', (sd === ls ? .25 : .4) * luz + R() * .15);
+          s('ellipse', { cx: f1(cx), cy: f1(cy), rx: f1(lw * .5), ry: f1(lw * .2), fill: c, transform: `rotate(${f1(ang - 90)} ${f1(cx)} ${f1(cy)})` }, G);
+          if (det && R() < .55) s('path', { d: `M${f1(cx - lw * .35)} ${f1(cy)} L${f1(cx + lw * .35)} ${f1(cy)}`, stroke: brillo, 'stroke-width': .7, opacity: .6, transform: `rotate(${f1(ang - 90)} ${f1(cx)} ${f1(cy)})` }, G); }
+        if (k > 0 && R() < .42) { const nc = det ? 3 + Math.floor(R() * 4) : 2; for (let c = 0; c < nc; c++) { const m = R(), cc = m < mad * .75 ? '#b8232b' : m < mad ? '#6e1a28' : m < mad + .12 ? '#d9ac35' : '#7c9c46', rr = 2.1 * e + .3;
+          const bx = hx + (c - nc / 2) * 2.6 * e, by = hy + 4 * e + (c % 2) * 2 * e; s('circle', { cx: f1(bx), cy: f1(by), r: f1(rr), fill: cc }, G);
+          if (det) s('circle', { cx: f1(bx - .6 * e), cy: f1(by - .7 * e), r: f1(rr * .32), fill: '#fff', opacity: .55 }, G); } } } } }
+  return G;
+}
+/* cafetal(g, {x0, x1, base, filas, separacion, madurez, sombrio, semilla}) → upd(t) · surcos de café en ladera
+   con sombrío de plátano; las filas de atrás más pequeñas y veladas por la bruma */
+function cafetal(g, o = {}) {
+  const x0 = o.x0 ?? -20, x1 = o.x1 ?? 1030, base = o.base ?? 640, nf = o.filas ?? 3, sep = o.separacion ?? 55, R = rng(o.semilla ?? 81), G = s('g', {}, g), plantas = [], extras = [];
+  for (let f = 0; f < nf; f++) { const u = nf > 1 ? f / (nf - 1) : 1, e = .5 + .5 * u, y = base - (nf - 1 - f) * sep, F = s('g', { opacity: 1 }, G), paso = 62 * e;
+    s('path', { d: `M${x0} ${f1(y + 4)} L${x1} ${f1(y + 4)} L${x1} ${f1(y + 14 * e)} L${x0} ${f1(y + 14 * e)} Z`, fill: '#6b5038', opacity: .5 }, F);
+    for (let x = x0 + (f % 2) * paso * .5; x < x1; x += paso * (.85 + R() * .3)) {
+      if (o.sombrio !== false && f === 0 && R() < .1) { extras.push(platano(F, { x, y, alto: 230 * e, semilla: Math.floor(R() * 999) })); continue; }
+      const P = cafeto(F, x, y, e * (.9 + R() * .2), R, o); plantas.push([P, x, y, R() * 6, e]); }
+    if (u < 1) s('rect', { x: x0, y: y - 140, width: x1 - x0, height: 160, fill: ESC.aire, opacity: f1((1 - u) * .22) }, F); }
+  return t => { const v = ESC.viento(t); plantas.forEach(([P, x, y, ph, e]) => T(P, `rotate(${f1(Math.sin(t * 1.4 + ph) * .8 + v * .008)} ${f1(x)} ${f1(y)})`)); extras.forEach(u => u(t)); };
+}
+/* platano(g, {x, y, alto, racimo, semilla}) → upd(t) · seudotallo con vetas, hojas enormes con nervio y desgarros,
+   hojas viejas secas que cuelgan, racimo con manos de plátano y bellota morada; las hojas se mecen con el viento */
+function platano(g, o = {}) {
+  const x = o.x ?? 500, y = o.y ?? 600, Hh = o.alto ?? 260, R = rng(o.semilla ?? 91), G = s('g', {}, g), ls = ladoSol(x), w = Hh * .032, top = y - Hh * .55;
+  s('ellipse', { cx: f1(x), cy: f1(y + 2), rx: f1(w * 2.2), ry: f1(w * .35), fill: '#2a2018', opacity: .25 }, G);
+  const hojasG = s('g', {}, G), hojas = [];
+  const hojaD = (L, ang, cae, roto) => { const pts = [], pts2 = [], n = 10; for (let i = 0; i <= n; i++) { const u = i / n, a = ang + cae * u * u, px = Math.cos(a) * L * u, py = Math.sin(a) * L * u, ww = Hh * .08 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (u < .1 ? u * 10 : 1);
+      const nx = -Math.sin(a), ny = Math.cos(a); pts.push([px + nx * ww, py + ny * ww]); pts2.unshift([px - nx * ww * (roto && i % 3 === 1 ? .35 : 1), py - ny * ww * (roto && i % 3 === 1 ? .35 : 1)]); }
+    return { d: suaveD([[0, 0], ...pts, ...pts2], true), nervio: `M0 0 Q${f1(Math.cos(ang + cae * .3) * L * .5)} ${f1(Math.sin(ang + cae * .3) * L * .5)} ${f1(Math.cos(ang + cae) * L)} ${f1(Math.sin(ang + cae) * L)}` }; };
+  for (let k = 0; k < 9; k++) { const seca = k < 2, sd = k % 2 ? 1 : -1, ang = seca ? Math.PI / 2 + sd * .3 : -Math.PI / 2 + sd * (.18 + (k - 2) * .17), L = Hh * (seca ? .3 : .52 + R() * .12), cae = seca ? 0 : sd * (.35 + (k - 2) * .1 + R() * .2);
+    const H = s('g', {}, hojasG), hd = hojaD(L, ang, cae, !seca && R() < .7), col = seca ? '#9b8a52' : mixc('#3f7d3a', '#6fa64a', R() * .6);
+    s('path', { d: hd.d, fill: col }, H); if (!seca) s('path', { d: hd.d, fill: degradado(G, [[0, '#fff', ls > 0 ? 0 : .18], [1, '#fff', ls > 0 ? .18 : 0]], { x1: 0, x2: 1, y1: 0, y2: 0 }) }, H);
+    s('path', { d: hd.nervio, fill: 'none', stroke: seca ? '#7a6a3a' : '#c9d98a', 'stroke-width': 1.6 }, H); hojas.push([H, R() * 6, seca]); }
+  s('path', { d: polyD([[x - w, y], [x + w, y], [x + w * .7, top], [x - w * .7, top]]), fill: degradado(G, [[0, '#6f8f4a'], [1, '#4f6a34']], { x1: 0, x2: 1, y1: 0, y2: 0 }) }, G);
+  for (let k = 0; k < 5; k++) s('path', { d: `M${f1(x - w * .7 + k * w * .35)} ${f1(y)} L${f1(x - w * .5 + k * w * .25)} ${f1(top)}`, stroke: k % 2 ? '#8a7a4a' : '#3f5a2c', 'stroke-width': 1.2, opacity: .5 }, G);
+  s('path', { d: `M${f1(x - w)} ${f1(y - Hh * .2)} q${f1(-w)} ${f1(-Hh * .1)} ${f1(-w * .4)} ${f1(-Hh * .25)}`, fill: 'none', stroke: '#9b8a52', 'stroke-width': f1(w * .6), opacity: .7 }, G);
+  const rac = s('g', {}, G);
+  if (o.racimo !== false) { const rx = x + w * 1.2 * ls, ry = top + 10; s('path', { d: `M${f1(x)} ${f1(top)} Q${f1(rx + 10 * ls)} ${f1(top - 4)} ${f1(rx)} ${f1(ry + Hh * .22)}`, fill: 'none', stroke: '#5a6a34', 'stroke-width': 3 }, rac);
+    for (let m = 0; m < 6; m++) { const my = ry + 10 + m * Hh * .028, mw = Hh * (.05 - m * .004); for (let q = 0; q < 6; q++) { const a = (q - 2.5) * .38, bx = rx + Math.sin(a) * mw, by = my;
+      s('path', { d: `M${f1(rx)} ${f1(by)} Q${f1(bx + Math.sin(a) * 4)} ${f1(by + 2)} ${f1(bx + Math.sin(a) * 6)} ${f1(by - Hh * .03)}`, fill: 'none', stroke: q % 2 ? '#7aa548' : '#8fbb55', 'stroke-width': f1(Hh * .012 + 1), 'stroke-linecap': 'round' }, rac); } }
+    s('path', { d: `M${f1(rx)} ${f1(ry + Hh * .22)} q${f1(-6)} ${f1(Hh * .05)} 0 ${f1(Hh * .08)} q6 ${f1(-Hh * .03)} 0 ${f1(-Hh * .08)}`, fill: '#6b2a44' }, rac); }
+  T(hojasG, `translate(${f1(x)} ${f1(top)})`);
+  return t => { const v = ESC.viento(t); hojas.forEach(([H, ph, seca]) => T(H, `rotate(${f1(Math.sin(t * (seca ? .8 : 1.3) + ph) * (seca ? 1.5 : 3.5) + v * .03)})`)); T(rac, `rotate(${f1(Math.sin(t * .9) * .8)} ${f1(x)} ${f1(top)})`); };
+}
+/* cana(g, {x0, x1, base, alto, filas, semilla}) → upd(t) · cañaduzal denso: tallos con nudos (verde amarillo a morado),
+   hojas largas y finas que se arquean, espigas plateadas opcionales; se mece por grupos con el viento */
+function cana(g, o = {}) {
+  const x0 = o.x0 ?? -20, x1 = o.x1 ?? 1030, base = o.base ?? 640, Hh = o.alto ?? 230, R = rng(o.semilla ?? 101), G = s('g', {}, g), grupos = [];
+  for (let f = 0; f < (o.filas ?? 2); f++) { const e = f ? 1 : .8, yb = base - (f ? 0 : 18), cap = s('g', {}, G);
+    for (let x = x0; x < x1; x += 34 * e) { const M = s('g', {}, cap); grupos.push([M, x, yb, R() * 6, e]);
+      for (let k = 0; k < 6; k++) { const xs = x + (R() - .5) * 26 * e, h = Hh * e * (.75 + R() * .35), lean = (R() - .5) * 10, col = mixc(R() < .5 ? '#9fb34a' : '#8a6a5a', '#c9c06a', R() * .4);
+        s('path', { d: `M${f1(xs)} ${f1(yb)} L${f1(xs + lean)} ${f1(yb - h)}`, stroke: col, 'stroke-width': f1(3.2 * e), 'stroke-linecap': 'round' }, M);
+        for (let n = 1; n < 8; n++) { const u = n / 8; s('line', { x1: f1(xs + lean * u - 2 * e), x2: f1(xs + lean * u + 2 * e), y1: f1(yb - h * u), y2: f1(yb - h * u), stroke: '#4f5a2a', 'stroke-width': 1.3, opacity: .7 }, M); }
+        for (let n = 0; n < 8; n++) { const u = .4 + n * .075, hx = xs + lean * u, hy = yb - h * u, sd = n % 2 ? 1 : -1, L = (40 + R() * 40) * e;
+          s('path', { d: `M${f1(hx)} ${f1(hy)} q${f1(sd * L * .5)} ${f1(-L * .45)} ${f1(sd * L)} ${f1(L * .15)}`, fill: 'none', stroke: mixc('#4f8a3a', '#8fb04a', R()), 'stroke-width': f1(2.4 * e), 'stroke-linecap': 'round' }, M); }
+        if (o.espigas && R() < .3) s('path', { d: `M${f1(xs + lean)} ${f1(yb - h)} q${f1(4)} ${f1(-18 * e)} ${f1(2)} ${f1(-34 * e)}`, stroke: '#e8e2d6', 'stroke-width': 3, fill: 'none', opacity: .8 }, M); } }
+    if (!f) s('rect', { x: x0, y: yb - Hh, width: x1 - x0, height: Hh, fill: ESC.aire, opacity: .18 }, cap); }
+  return t => { const v = ESC.viento(t); grupos.forEach(([M, x, y, ph, e]) => T(M, `rotate(${f1(Math.sin(t * 1.5 + ph + x * .01) * 1.6 + v * .02)} ${f1(x)} ${f1(y)})`)); };
+}
+
+/* ============================== MÁS ANIMALES ============================== */
+/* caballo(g, {x, y, esc, color:'castano'|'negro'|'tordo'|'bayo', mula, carga, dir, cabeza:'pastar'|'alerta'|'auto', camina:[[t0,t1,dx]], semilla}) → upd(t)
+   Caballo de silla (o mula, con orejas largas y crin corta): dorso con cruz y grupa, vientre recogido, patas largas
+   con rodilla, corvejón y cascos, cuello arqueado con crin en mechones, cabeza larga con ollar y ojo. Pasta, levanta
+   la cabeza, mueve las orejas, espanta moscas con la cola y camina al paso (diagonales). carga: aparejo con dos bultos de café. */
+const PELAJES = { castano: ['#8a5230', '#4a2a18', '#2a1c16'], negro: ['#3a302c', '#1c1614', '#141010'], tordo: ['#d8d3cb', '#8f8a84', '#5a5550'], bayo: ['#c7985a', '#7a5530', '#3a2a1e'], mula: ['#6b4a36', '#3e2a1e', '#241812'] };
+function caballo(g, o = {}) {
+  const x = o.x ?? 500, y = o.y ?? 600, e = o.esc ?? 1, mula = !!o.mula, [c0, c1, crin] = PELAJES[mula ? 'mula' : o.color] || PELAJES.castano, R = rng(o.semilla ?? 111), dir = o.dir ?? 1, mov = o.camina || [];
+  const G = s('g', {}, g), piel = k => degradado(G, [[0, tono(c0, .15)], [.6, c0], [1, mixc(c0, c1, k)]]);
+  const sombra = s('ellipse', { cx: 0, cy: 1, rx: 66, ry: 5.5, fill: '#2a2018', opacity: .26 }, G);
+  const pata = (P, px, tras, lejos) => { const c = lejos ? mixc(c0, c1, .75) : c0, d = tras ? suaveD([[-11, -62], [9, -60], [6, -40], [2, -28], [3, -8], [4, -1], [-4, -1], [-4, -8], [-7, -24], [-13, -40]], true) : suaveD([[-8, -58], [8, -58], [5, -36], [4, -28], [4, -8], [4.5, -1], [-3.5, -1], [-3, -8], [-4, -28], [-5, -36]], true);
+    s('path', { d, fill: lejos ? c : piel(.6) }, P); s('path', { d: polyD([[-4.5, -6], [5, -6], [6, 0], [-5, 0]]), fill: '#2b2420' }, P);
+    if (!mula && o.color === 'castano') s('path', { d: polyD([[-4, -16], [4.5, -16], [4.5, -6], [-4, -6]]), fill: '#efe8dc', opacity: lejos ? .6 : .9 }, P); T(P, `translate(${px} 0)`); return P; };
+  const patas = { li: pata(s('g', {}, G), 28, 0, 1), ti: pata(s('g', {}, G), -40, 1, 1) };
+  const cola = s('g', {}, G), colaP = []; for (let k = 0; k < 6; k++) colaP.push(s('path', { fill: 'none', stroke: mixc(crin, c1, k / 8), 'stroke-width': mula ? 2 : 3.2, 'stroke-linecap': 'round' }, cola));
+  const dB = suaveD([[-54, -100], [-30, -102], [-6, -97], [18, -99], [34, -106], [50, -90], [54, -72], [44, -60], [14, -56], [-14, -57], [-40, -62], [-56, -76]], true);
+  s('path', { d: dB, fill: piel(.7) }, G);
+  const cB = s('g', { 'clip-path': clipCon(G, dB) }, G);
+  s('path', { d: 'M-60 -66 Q0 -50 60 -62 L60 -40 L-60 -40 Z', fill: '#000', opacity: .16 }, cB); s('path', { d: 'M40 -100 Q52 -84 44 -62', fill: 'none', stroke: '#000', 'stroke-width': 6, opacity: .08 }, cB);
+  s('path', { d: 'M-44 -98 Q-30 -80 -42 -62', fill: 'none', stroke: '#000', 'stroke-width': 8, opacity: .08 }, cB); s('path', { d: 'M-52 -100 Q-6 -104 30 -103', fill: 'none', stroke: '#fff', 'stroke-width': 4, opacity: .22 }, cB);
+  if (o.color === 'tordo') for (let k = 0; k < 40; k++) s('circle', { cx: f1(-50 + R() * 100), cy: f1(-100 + R() * 40), r: f1(2 + R() * 3), fill: c1, opacity: .25 }, cB);
+  patas.ld = pata(s('g', {}, G), 40, 0, 0); patas.td = pata(s('g', {}, G), -30, 1, 0);
+  // carga: enjalma y dos bultos de café
+  if (o.carga) { s('path', { d: suaveD([[-26, -104], [24, -108], [30, -84], [-30, -82]], true), fill: '#7a2a2a' }, G); s('path', { d: 'M-24 -100 L24 -103', stroke: '#e8c27a', 'stroke-width': 2 }, G);
+    [[-22, -96], [6, -98]].forEach(([bx, by], i) => { s('path', { d: suaveD([[bx - 13, by - 18], [bx + 15, by - 20], [bx + 17, by + 16], [bx - 14, by + 18]], true), fill: degradado(G, [[0, '#d9b97a'], [1, '#a8854e']]) }, G);
+      for (let q = 0; q < 4; q++) s('line', { x1: bx - 12, x2: bx + 15, y1: by - 12 + q * 8, y2: by - 13 + q * 8, stroke: '#8a6a3a', 'stroke-width': .8, opacity: .6 }, G);
+      s('text', { x: bx - 9, y: by + 4, 'font-size': 7, 'font-family': 'Poppins', 'font-weight': 700, fill: '#5a3a1a' }, G, 'CAFÉ'); });
+    s('path', { d: 'M-34 -96 Q-46 -70 -40 -60 M30 -100 Q42 -86 40 -76', fill: 'none', stroke: '#4a3020', 'stroke-width': 2 }, G); }
+  // cuello y cabeza
+  const cue = s('g', {}, G), cab = s('g', {}, cue), orejas = s('g', {}, cab);
+  const dN = suaveD([[-14, 6], [-6, -10], [14, -26], [36, -36], [46, -32], [40, -18], [20, 2], [6, 16], [-10, 18]], true);
+  s('path', { d: dN, fill: degradado(G, [[0, tono(c0, .14)], [1, mixc(c0, c1, .5)]]) }, cue);
+  const crinG = s('g', {}, cue); for (let k = 0; k < (mula ? 10 : 9); k++) { const u = k / 9, cx = lerp(-8, 38, u), cy = lerp(-8, -35, u) - 2;
+    s('path', { d: mula ? `M${f1(cx)} ${f1(cy)} l2 -4` : `M${f1(cx)} ${f1(cy)} q${f1(-4)} ${f1(10)} ${f1(-3 + (R() - .5) * 4)} ${f1(16 + R() * 6)}`, stroke: crin, 'stroke-width': mula ? 3 : 4, fill: 'none', 'stroke-linecap': 'round' }, crinG); }
+  T(cab, 'translate(42 -30)');
+  const dH = suaveD([[-6, -6], [6, -6], [26, 4], [40, 12], [44, 20], [38, 26], [22, 22], [4, 16], [-8, 6]], true);
+  s('path', { d: dH, fill: degradado(G, [[0, tono(c0, .14)], [1, mixc(c0, c1, .4)]], { x1: 0, y1: 0, x2: .3, y2: 1 }) }, cab);
+  s('path', { d: suaveD([[34, 12], [43, 17], [42, 25], [35, 24]], true), fill: mixc(c0, mula ? '#c9b49a' : '#2a201c', .55) }, cab);
+  s('ellipse', { cx: 40, cy: 17, rx: 1.8, ry: 1.2, fill: '#120c0a' }, cab); s('path', { d: 'M36 24 q4 1 7 -1', fill: 'none', stroke: '#120c0a', 'stroke-width': .8, opacity: .6 }, cab);
+  s('ellipse', { cx: 8, cy: 2, rx: 2.8, ry: 2.2, fill: '#140e0c' }, cab); s('circle', { cx: 8.8, cy: 1.4, r: .8, fill: '#fff', opacity: .8 }, cab);
+  if (!mula && o.color !== 'tordo') s('path', { d: suaveD([[2, -5], [12, -1], [30, 9], [26, 11], [10, 3]], true), fill: '#f2ece2', opacity: .85 }, cab);
+  if (o.carga || o.jaquima) s('path', { d: 'M4 -6 L6 14 M6 10 L32 22 M2 4 L-6 8', stroke: '#5a3a24', 'stroke-width': 1.8, fill: 'none' }, cab);
+  const ore = mula ? 'M0 0 Q2 -18 8 -22 Q8 -10 4 1 Z' : 'M0 0 Q1 -10 5 -13 Q6 -6 4 1 Z';
+  s('path', { d: ore, fill: mixc(c0, c1, .3), transform: 'translate(-1 -5) rotate(-12)' }, orejas); s('path', { d: ore, fill: c0, transform: 'translate(3 -5) rotate(4)' }, orejas);
+  if (!mula) s('path', { d: 'M-2 -6 q6 -4 10 2 q-2 6 -8 5', fill: crin }, cab);
+  const ph = R() * 10;
+  return t => {
+    let dx = 0, v = 0; for (const [a, b, d] of mov) { if (t >= b) dx += d; else if (t > a) { const u = (t - a) / (b - a); dx += d * u; v = Math.abs(d) / (b - a); } }
+    const andando = v > 1, fase = andando ? (dx / (36 * e)) * Math.PI : 0, bob = andando ? Math.abs(Math.sin(fase)) * 1.5 : 0;
+    T(G, `translate(${f1(x + dx * dir)} ${f1(y - bob * e)}) scale(${dir * e} ${e})`);
+    [['ld', 0], ['ti', 0], ['li', Math.PI], ['td', Math.PI]].forEach(([k, f]) => { const a = andando ? Math.sin(fase + f) * 16 : 0, px = { ld: 40, li: 28, td: -30, ti: -40 }[k];
+      T(patas[k], `translate(${px} ${andando ? f1(-Math.max(0, Math.sin(fase + f + 1.2)) * 3) : 0}) rotate(${f1(a)} 0 -58)`); });
+    const u = (t + ph) % 13, arriba = o.cabeza === 'alerta' || andando ? 1 : o.cabeza === 'pastar' ? 0 : u < 7.5 ? 0 : u < 8.5 ? smooth(u - 7.5) : u < 11.8 ? 1 : 1 - smooth(u - 11.8);
+    const mord = (1 - arriba) * Math.max(0, Math.sin(t * 4.6 + ph)) * 3, cab0 = andando ? Math.sin(fase * 2) * 3 : 0;
+    T(cue, `translate(36 -96) rotate(${f1(lerp(70, -4, arriba) + cab0 + mord * .4)})`); T(cab, `translate(42 -30) rotate(${f1(lerp(30, 34, arriba) + mord)})`);
+    const fl = (t + ph * .5) % 4 < .3 ? Math.sin(((t + ph * .5) % 4) / .3 * Math.PI) * 25 : 0; T(orejas, `rotate(${f1(-fl)} 2 -4)`);
+    const sw = Math.sin(t * 1.5 + ph) * .5 + ((t + ph) % 6 < .7 ? Math.sin(((t + ph) % 6) / .7 * Math.PI) * 1.4 : 0) + (andando ? Math.sin(fase) * .3 : 0);
+    colaP.forEach((p, k) => { const L = mula ? 46 : 58 + k * 2, bx = -60 + sw * 12 - k * 1.2, by = -100 + L; p.setAttribute('d', mula && k > 2 ? '' : `M-54 -98 Q${f1(-64 - k + sw * 4)} ${f1(-82 + k)} ${f1(bx + (k - 3) * 1.6)} ${f1(by)}`); });
+  };
+}
+
+/* perro(g, {x, y, esc, color:'canela'|'negro'|'blanco', pose:'parado'|'sentado', dir, semilla}) → upd(t)
+   Perro criollo: pecho profundo, cintura recogida, patas finas, hocico, orejas semicaídas; mueve la cola, jadea,
+   inclina la cabeza y se rasca o mira a los lados. */
+const MANTOS = { canela: ['#c88a4a', '#8a5a2a', '#f2e2c6'], negro: ['#2f2a28', '#151212', '#c98a4a'], blanco: ['#efe9df', '#b9b2a6', '#8a6a4a'] };
+function perro(g, o = {}) {
+  const x = o.x ?? 500, y = o.y ?? 600, e = o.esc ?? 1, [c0, c1, c2] = MANTOS[o.color] || MANTOS.canela, R = rng(o.semilla ?? 121), dir = o.dir ?? 1, sent = o.pose === 'sentado';
+  const G = s('g', {}, g); T(G, `translate(${x} ${y}) scale(${dir * e} ${e})`);
+  const piel = degradado(G, [[0, tono(c0, .15)], [.6, c0], [1, mixc(c0, c1, .6)]]);
+  s('ellipse', { cx: sent ? -4 : 0, cy: 1, rx: sent ? 22 : 30, ry: 3.5, fill: '#2a2018', opacity: .26 }, G);
+  const cola = s('g', {}, G); s('path', { d: 'M0 0 q-10 -6 -12 -18 q2 -4 5 0 q1 9 9 14 Z', fill: c0 }, cola); s('path', { d: 'M-12 -18 q2 -4 5 0', fill: 'none', stroke: c2, 'stroke-width': 2 }, cola);
+  const pataL = (px, tras) => { const P = s('g', {}, G); s('path', { d: tras ? 'M-5 -26 L4 -26 L1 -14 L2 -2 L-2 -1 L-3 -13 Z' : 'M-3 -24 L3 -24 L2 -2 L-2 -2 Z', fill: mixc(c0, c1, .6) }, P); T(P, `translate(${px} 0)`); };
+  if (!sent) { pataL(16, 0); pataL(-18, 1); }
+  const cuerpo = sent ? suaveD([[-22, -10], [-12, -34], [6, -48], [18, -46], [16, -26], [6, -8], [-16, -2]], true) : suaveD([[-24, -34], [0, -37], [20, -40], [28, -30], [24, -20], [12, -19], [0, -23], [-10, -22], [-22, -22], [-28, -28]], true);
+  s('path', { d: cuerpo, fill: piel }, G);
+  s('path', { d: sent ? 'M8 -48 Q18 -36 14 -22 L6 -20 Z' : 'M18 -38 Q30 -28 22 -20 L14 -22 Z', fill: c2, opacity: .85 }, G);
+  if (sent) { s('path', { d: suaveD([[-24, -2], [-26, -18], [-12, -30], [4, -18], [2, -2]], true), fill: mixc(c0, c1, .25) }, G); s('path', { d: 'M-4 -2 L6 -2 L6 0 L-6 0 Z', fill: mixc(c0, c1, .6) }, G);
+    [[8, 0], [14, 0]].forEach(([px]) => s('path', { d: `M${px - 2} -26 L${px + 2} -26 L${px + 2} 0 L${px - 2} 0 Z`, fill: mixc(c0, c1, .3) }, G)); }
+  else { pataL(22, 0); pataL(-12, 1); }
+  if (o.color === 'blanco') manchasEn(s('g', { 'clip-path': clipCon(G, cuerpo) }, G), R, sent ? [-14, -46, 14, -6] : [-24, -38, 20, -20], 3, '#8a6a4a', .8);
+  const cab = s('g', {}, G), oreja = s('g', {}, cab), lengua = s('path', { d: 'M14 4 q2 7 5 6 q2 -2 0 -7 Z', fill: '#d9636b' }, cab);
+  s('path', { d: suaveD([[-8, -6], [2, -9], [10, -4], [22, 0], [22, 5], [12, 6], [0, 6], [-8, 2]], true), fill: piel }, cab);
+  s('path', { d: suaveD([[10, 1], [22, 1], [22, 6], [11, 6]], true), fill: c2, opacity: .9 }, cab);
+  s('ellipse', { cx: 22, cy: 1.5, rx: 2.2, ry: 1.7, fill: '#1a1414' }, cab); s('path', { d: 'M12 5.4 q5 1.4 10 0', fill: 'none', stroke: '#1a1414', 'stroke-width': .8 }, cab);
+  s('ellipse', { cx: 6, cy: -3, rx: 1.9, ry: 1.7, fill: '#1a1210' }, cab); s('circle', { cx: 6.6, cy: -3.5, r: .6, fill: '#fff' }, cab); s('path', { d: 'M3.5 -6 q3 -1.5 5 0', fill: 'none', stroke: c1, 'stroke-width': 1 }, cab);
+  s('path', { d: 'M0 0 q-4 -4 -2 -10 q6 2 6 10 q-1 6 -4 8 Z', fill: mixc(c0, c1, .35) }, oreja);
+  const ph = R() * 9;
+  return t => {
+    const u = (t + ph) % 8, gira = u > 5 && u < 6.6 ? Math.sin((u - 5) / 1.6 * Math.PI) : 0, ladea = u > 2 && u < 3.4 ? Math.sin((u - 2) / 1.4 * Math.PI) : 0, jad = Math.sin(t * 14) * .5 + .5;
+    const hx = sent ? 14 : 26, hy = sent ? -54 : -40; T(cab, `translate(${hx} ${f1(hy + jad * .6)}) rotate(${f1(-ladea * 14 + gira * 6)}) scale(${f1(1 - gira * .12)} 1)`);
+    T(oreja, `translate(-2 -6) rotate(${f1(Math.sin(t * 3 + ph) * 4 - ladea * 10)})`); lengua.setAttribute('transform', `translate(0 ${f1(jad * 1.2)})`);
+    T(cola, `translate(${sent ? -12 : -26} ${sent ? -4 : -30}) rotate(${f1(Math.sin(t * 11 + ph) * (sent ? 10 : 22) - (sent ? 50 : 0))})`);
+  };
+}
+
+/* cerdo(g, {x, y, esc, color:'rosado'|'negro'|'manchado', dir, semilla}) → upd(t) · cuerpo de barril, hocico de disco,
+   orejas caídas hacia delante, cola rizada; hoza el suelo (cabeza abajo con empujones del hocico) y mueve la cola */
+function cerdo(g, o = {}) {
+  const x = o.x ?? 500, y = o.y ?? 600, e = o.esc ?? 1, R = rng(o.semilla ?? 131), dir = o.dir ?? 1, c0 = o.color === 'negro' ? '#3a3233' : '#eba9a2', c1 = o.color === 'negro' ? '#1c1718' : '#c7716c';
+  const G = s('g', {}, g); T(G, `translate(${x} ${y}) scale(${dir * e} ${e})`);
+  s('ellipse', { cx: 0, cy: 1, rx: 34, ry: 4, fill: '#2a2018', opacity: .26 }, G);
+  [[14, 1], [-20, 1]].forEach(([px]) => s('path', { d: `M${px - 3} -16 L${px + 4} -16 L${px + 4} 0 L${px - 3} 0 Z`, fill: c1 }, G));
+  const cola = s('path', { d: 'M0 0 q-6 -2 -6 -6 q0 -4 4 -3 q3 1 1 4', fill: 'none', stroke: c1, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, G);
+  const dB = suaveD([[-32, -22], [-20, -36], [6, -38], [26, -32], [32, -20], [24, -10], [0, -8], [-24, -10]], true);
+  s('path', { d: dB, fill: degradado(G, [[0, tono(c0, .18)], [.6, c0], [1, mixc(c0, c1, .55)]]) }, G);
+  if (o.color === 'manchado') manchasEn(s('g', { 'clip-path': clipCon(G, dB) }, G), R, [-30, -36, 26, -12], 3, '#3a3233');
+  s('path', { d: 'M-28 -28 Q-2 -40 22 -32', fill: 'none', stroke: '#fff', 'stroke-width': 3, opacity: .25 }, G);
+  [[20, 0], [-14, 0]].forEach(([px]) => s('path', { d: `M${px - 3} -14 L${px + 4} -14 L${px + 4} 0 L${px - 3} 0 Z`, fill: mixc(c0, c1, .3) }, G));
+  const cab = s('g', {}, G);
+  s('path', { d: suaveD([[-6, -10], [8, -12], [18, -4], [20, 6], [8, 10], [-6, 6]], true), fill: c0 }, cab);
+  s('ellipse', { cx: 20, cy: 2, rx: 3, ry: 5, fill: mixc(c0, c1, .45) }, cab); [[19.6, 0], [19.6, 4]].forEach(([a, b]) => s('ellipse', { cx: a, cy: b, rx: .8, ry: 1, fill: '#4a2a2a' }, cab));
+  s('circle', { cx: 9, cy: -4, r: 1.4, fill: '#1a1212' }, cab); s('path', { d: 'M2 -10 q8 -4 12 4 q-6 0 -10 2 Z', fill: mixc(c0, c1, .25) }, cab);
+  const ph = R() * 7;
+  return t => { const u = (t + ph) % 5, hoz = u < 3 ? 1 : u < 3.5 ? 1 - (u - 3) * 2 : u > 4.5 ? (u - 4.5) * 2 : 0, emp = hoz * Math.max(0, Math.sin(t * 9)) * 3;
+    T(cab, `translate(28 -24) rotate(${f1(hoz * 32 + emp)})`); T(cola, `translate(-32 -26) rotate(${f1(Math.sin(t * 7 + ph) * 14)})`); };
+}
+
+/* ============================== PUEBLO ============================== */
+/* pueblo(g, {y, w, iglesia, tienda, letrero, banderines, semilla}) → upd(t)
+   Calle de pueblo colombiano: fachadas encaladas o de color con zócalo pintado, puertas y ventanas de madera con
+   rejas, balcones de madera con materas, aleros de teja con canecillos, iglesia blanca de dos torres al fondo, tienda
+   con letrero y toldo, faroles (encendidos de noche), andén con sardinel y calle empedrada; banderines que ondean. */
+function pueblo(g, o = {}) {
+  const W = o.w ?? 1010, yb = o.y ?? 520, R = rng(o.semilla ?? 141), G = s('g', {}, g), noche = ESC.hora === 'noche', ban = [], luces = [];
+  const muros = ['#f4efe6', '#f3e2b8', '#d6e8ec', '#f2cdbd', '#dfeccd', '#f6f1e8'], zoc = ['#2f6f8f', '#b8452f', '#3f7a4a', '#d9a02f', '#6a3f7a', '#1f5a7a'];
+  // iglesia al fondo
+  if (o.iglesia !== false) { const ix = o.xIglesia ?? W * .5, ib = yb - 150, iw = 230, col = lejania('#f5f1ea', .15), IG = s('g', {}, G);
+    s('rect', { x: ix - iw / 2, y: ib - 150, width: iw, height: 150, fill: col }, IG);
+    [-1, 1].forEach(sd => { const tx = ix + sd * (iw / 2 - 26); s('rect', { x: tx - 26, y: ib - 250, width: 52, height: 250, fill: tono(col, sd === ladoSol(ix) ? .05 : -.08) }, IG);
+      s('rect', { x: tx - 14, y: ib - 228, width: 28, height: 40, rx: 14, fill: '#4a4048' }, IG); s('circle', { cx: tx, cy: ib - 200, r: 9, fill: '#c9a24a' }, IG);
+      s('path', { d: `M${tx - 30} ${ib - 250} L${tx} ${ib - 300} L${tx + 30} ${ib - 250} Z`, fill: '#b8553d' }, IG); s('path', { d: `M${tx} ${ib - 300} L${tx} ${ib - 322} M${tx - 7} ${ib - 314} L${tx + 7} ${ib - 314}`, stroke: '#6a5a4a', 'stroke-width': 2.4 }, IG);
+      for (let k = 0; k < 3; k++) s('rect', { x: tx - 27, y: ib - 250 + k * 80, width: 54, height: 4, fill: tono(col, -.15) }, IG); });
+    s('path', { d: `M${ix - iw / 2 + 52} ${ib - 150} L${ix} ${ib - 200} L${ix + iw / 2 - 52} ${ib - 150} Z`, fill: tono(col, -.05) }, IG);
+    s('circle', { cx: ix, cy: ib - 165, r: 14, fill: '#fff', stroke: '#6a5a4a', 'stroke-width': 2 }, IG); s('path', { d: `M${ix} ${ib - 165} l0 -9 M${ix} ${ib - 165} l6 3`, stroke: '#3a3038', 'stroke-width': 1.6 }, IG);
+    s('path', { d: `M${ix - 24} ${ib} L${ix - 24} ${ib - 60} A24 24 0 0 1 ${ix + 24} ${ib - 60} L${ix + 24} ${ib} Z`, fill: '#5a3a2a' }, IG);
+    s('rect', { x: ix - iw / 2 - 30, y: ib - 4, width: iw + 60, height: 160, fill: lejania('#d9cdb8', .2) }, IG); }
+  // fachadas
+  let x = -20, i = 0; const tiendaI = o.tienda === false ? -1 : 2;
+  while (x < W + 10) { const ancho = 150 + R() * 80, alto = R() < .5 ? 120 : 196, dos = alto > 150, mur = muros[Math.floor(R() * muros.length)], z = zoc[Math.floor(R() * zoc.length)], F = s('g', {}, G), x0 = x, x1 = x + ancho;
+    s('rect', { x: x0, y: yb - alto, width: ancho, height: alto, fill: mur }, F);
+    s('rect', { x: x0, y: yb - alto, width: ancho, height: alto, fill: degradado(G, [[0, '#000', .0], [.85, '#000', .05], [1, '#000', .14]]) }, F);
+    s('rect', { x: x0, y: yb - 30, width: ancho, height: 30, fill: z }, F); s('rect', { x: x0, y: yb - 32, width: ancho, height: 3, fill: tono(z, -.3) }, F);
+    // puerta
+    const px = x0 + ancho * (.22 + R() * .1), pw = 40, ph = 78; s('rect', { x: px - 4, y: yb - ph - 4, width: pw + 8, height: ph + 4, fill: tono(z, -.2) }, F);
+    s('rect', { x: px, y: yb - ph, width: pw, height: ph, fill: '#7a4a2a' }, F); s('line', { x1: px + pw / 2, x2: px + pw / 2, y1: yb - ph, y2: yb, stroke: '#4a2a1a', 'stroke-width': 1.5 }, F);
+    for (let q = 0; q < 2; q++) for (let r = 0; r < 3; r++) s('rect', { x: px + 4 + q * pw / 2, y: yb - ph + 6 + r * 24, width: pw / 2 - 8, height: 18, fill: 'none', stroke: '#5a341e', 'stroke-width': 1 }, F);
+    // ventana baja con reja y postigos
+    const vx = x0 + ancho * .68, vy = yb - 92; s('rect', { x: vx - 22, y: vy, width: 44, height: 50, fill: '#3a4a58' }, F);
+    for (let q = 0; q < 6; q++) s('line', { x1: vx - 20 + q * 8, x2: vx - 20 + q * 8, y1: vy, y2: vy + 50, stroke: '#2a2a2a', 'stroke-width': 1.6 }, F);
+    s('rect', { x: vx - 36, y: vy, width: 13, height: 50, fill: tono(z, .1) }, F); s('rect', { x: vx + 23, y: vy, width: 13, height: 50, fill: tono(z, .1) }, F);
+    s('rect', { x: vx - 26, y: vy + 50, width: 52, height: 5, fill: '#e9e2d4' }, F);
+    if (dos) { const by = yb - alto + 40; s('rect', { x: x0 + 14, y: by, width: ancho - 28, height: 44, fill: '#3a4a58', opacity: .85 }, F);
+      s('rect', { x: x0 + 8, y: by + 44, width: ancho - 16, height: 6, fill: '#6a3e22' }, F);
+      for (let q = 0; q <= (ancho - 16) / 9; q++) s('line', { x1: x0 + 10 + q * 9, x2: x0 + 10 + q * 9, y1: by + 22, y2: by + 44, stroke: '#7a4a2a', 'stroke-width': 2.4 }, F);
+      s('rect', { x: x0 + 8, y: by + 19, width: ancho - 16, height: 4, fill: '#7a4a2a' }, F);
+      for (let q = 0; q < 3; q++) { const mx = x0 + 26 + q * (ancho - 52) / 2, M = s('g', {}, F); s('path', { d: `M${mx - 7} ${by + 19} L${mx + 7} ${by + 19} L${mx + 5} ${by + 8} L${mx - 5} ${by + 8} Z`, fill: '#b8603a' }, M);
+        for (let f = 0; f < 6; f++) s('circle', { cx: f1(mx + (R() - .5) * 18), cy: f1(by + 6 - R() * 8), r: 3, fill: R() < .5 ? '#d9354a' : '#e8608a' }, M); s('path', { d: `M${mx - 12} ${by + 9} q12 -10 24 0`, fill: 'none', stroke: '#3f7a3a', 'stroke-width': 3 }, M); ban.push([M, mx, by + 19, R() * 6, 1.5]); } }
+    // alero de teja
+    const ay = yb - alto; s('path', { d: polyD([[x0 - 8, ay - 2], [x1 + 8, ay - 2], [x1 + 8, ay - 16], [x0 - 8, ay - 22]]), fill: '#a8452f' }, F);
+    for (let q = 0; q < ancho / 10 + 1; q++) s('path', { d: `M${x0 - 6 + q * 10} ${ay - 3} q5 -4 10 0`, fill: 'none', stroke: '#7a2e1e', 'stroke-width': 1.2 }, F);
+    for (let q = 0; q < ancho / 22; q++) s('rect', { x: x0 + 4 + q * 22, y: ay, width: 5, height: 6, fill: '#5a341e' }, F);
+    s('rect', { x: x0 - 8, y: ay, width: ancho + 16, height: 10, fill: '#000', opacity: .12 }, F);
+    if (i === tiendaI) { const ty = yb - 128; s('rect', { x: x0 + 18, y: ty - 20, width: ancho - 36, height: 26, rx: 3, fill: '#fff8e8', stroke: '#2f5a8a', 'stroke-width': 3 }, F);
+      s('text', { x: x0 + ancho / 2, y: ty - 1, 'text-anchor': 'middle', 'font-size': 17, 'font-family': 'Poppins', 'font-weight': 700, fill: '#2f5a8a' }, F, o.letrero ?? 'TIENDA LA ESQUINA');
+      const toldo = s('g', {}, F); for (let q = 0; q < 8; q++) s('path', { d: polyD([[x0 + 10 + q * (ancho - 20) / 8, ty + 8], [x0 + 10 + (q + 1) * (ancho - 20) / 8, ty + 8], [x0 + 10 + (q + 1) * (ancho - 20) / 8 + 4, ty + 30], [x0 + 10 + q * (ancho - 20) / 8 + 4, ty + 30]]), fill: q % 2 ? '#ffffff' : '#c94336' }, toldo); ban.push([toldo, x0, ty + 8, 0, .5]);
+      [[x0 + ancho * .62, '#e0a030'], [x0 + ancho * .78, '#c94336']].forEach(([cx, cf]) => { s('rect', { x: cx - 16, y: yb - 22, width: 32, height: 20, fill: '#b8864a', stroke: '#7a5a2a' }, F); for (let f = 0; f < 6; f++) s('circle', { cx: cx - 11 + (f % 3) * 11, cy: yb - 24 - Math.floor(f / 3) * 6, r: 5, fill: cf }, F); }); }
+    // farol en la medianera
+    if (i % 2 === 1) { const lx = x0 - 2, ly = yb - (dos ? 150 : 100); s('path', { d: `M${lx} ${ly} l0 -10 l16 0`, stroke: '#2a2a2a', 'stroke-width': 2.4, fill: 'none' }, G);
+      s('path', { d: `M${lx + 10} ${ly - 6} L${lx + 22} ${ly - 6} L${lx + 20} ${ly + 10} L${lx + 12} ${ly + 10} Z`, fill: noche ? '#ffe2a0' : '#e9eef0', stroke: '#2a2a2a', 'stroke-width': 1.6 }, G);
+      if (noche) luces.push(s('circle', { cx: lx + 16, cy: ly + 6, r: 50, fill: degradado(G, [[0, '#ffd98a', .55], [1, '#ffd98a', 0]], { radial: true }) }, G)); }
+    s('line', { x1: x1, x2: x1, y1: yb - alto, y2: yb, stroke: '#000', 'stroke-width': 2, opacity: .12 }, F);
+    x = x1; i++; }
+  // andén, sardinel y calle empedrada
+  s('rect', { x: -20, y: yb, width: W + 40, height: 26, fill: '#c9c1b2' }, G); s('rect', { x: -20, y: yb + 26, width: W + 40, height: 7, fill: '#9a9284' }, G);
+  for (let q = 0; q < W / 40 + 1; q++) s('line', { x1: q * 40, x2: q * 40 - 4, y1: yb, y2: yb + 26, stroke: '#a8a092', 'stroke-width': 1 }, G);
+  s('rect', { x: -20, y: yb + 33, width: W + 40, height: 400, fill: degradado(G, [[0, '#8f8676'], [1, '#a59b88']]) }, G);
+  for (let r = 0; r < 14; r++) { const yy = yb + 36 + r * (8 + r * 1.6), hh = 6 + r * 1.5; for (let q = -1; q < W / (12 + r * 3) + 1; q++) { const xx = q * (12 + r * 3) + (r % 2) * (6 + r * 1.5);
+    s('rect', { x: f1(xx + 1), y: f1(yy), width: f1(10 + r * 3 - 2), height: f1(hh - 1.5), rx: f1(2 + r * .4), fill: mixc('#9a907e', '#b8ae9a', R()) }, G); } }
+  // banderines
+  if (o.banderines !== false) { const cols = ['#e8b12a', '#2a5aa8', '#c93a36', '#ffffff', '#3f8a4a']; for (let c = 0; c < 1; c++) { const ya = yb - 175, hilo = s('path', { d: `M-20 ${ya} Q${W / 2} ${ya + 50} ${W + 20} ${ya}`, fill: 'none', stroke: '#5a5050', 'stroke-width': 1.2 }, G);
+    for (let q = 0; q < 18; q++) { const u = q / 17, bx = -20 + (W + 40) * u, by = ya + 50 * 2 * u * (1 - u) * 1, B = s('path', { d: `M${f1(bx - 9)} ${f1(by)} L${f1(bx + 9)} ${f1(by)} L${f1(bx)} ${f1(by + 20)} Z`, fill: cols[(q + c) % cols.length] }, G); ban.push([B, bx, by, q * .7 + c, 6]); } } }
+  return t => { const v = ESC.viento(t); ban.forEach(([B, bx, by, ph, a]) => T(B, `rotate(${f1(Math.sin(t * 2.6 + ph) * a + v * .03 * a / 3)} ${f1(bx)} ${f1(by)})`)); luces.forEach((l, k) => l.setAttribute('opacity', f1(.85 + Math.sin(t * 9 + k * 2) * .08))); };
+}
+
+/* ============================== VEHÍCULOS ============================== */
+/* vehiculo(g, {tipo:'chiva'|'willys'|'moto', x, y, esc, color, dir, ruta:[[t0,t1,x1]], carga, suelo}) → upd(t)
+   Las ruedas giran según la distancia recorrida (sin patinar), la carrocería rebota sobre la suspensión, arranca y
+   frena con inclinación, y suelta humo por el escape mientras anda. upd.x(t) da la posición. */
+function vehiculo(g, o = {}) {
+  const tipo = o.tipo ?? 'willys', e = o.esc ?? 1, dir = o.dir ?? 1, R = rng(o.semilla ?? 151), G = s('g', {}, g), cuerpo = s('g', {}), ruedas = [], suelo = o.suelo || (() => o.y ?? 600), ruta = o.ruta || [];
+  const xAt = t => { let x = o.x ?? 300; for (const [a, b, x1] of ruta) { if (t >= b) x = x1; else if (t > a) { const u = (t - a) / (b - a), k = u * u * (3 - 2 * u); x = lerp(x, x1, k); break; } } return x; };
+  const sombra = s('ellipse', { cx: 0, cy: 2, rx: tipo === 'chiva' ? 150 : tipo === 'willys' ? 70 : 34, ry: 6, fill: '#1f1a16', opacity: .3 }, G);
+  const humo = []; for (let k = 0; k < 8; k++) humo.push(s('circle', { r: 4, fill: '#cfcac2', opacity: 0 }, G));
+  G.appendChild(cuerpo);
+  const rueda = (cx, r) => { const W = s('g', {}, G); s('circle', { r, fill: '#1e1c1c' }, W); s('circle', { r: r * .58, fill: '#9aa0a6' }, W); s('circle', { r: r * .2, fill: '#5a6066' }, W);
+    for (let k = 0; k < 6; k++) s('line', { x1: 0, y1: 0, x2: f1(Math.cos(k * Math.PI / 3) * r * .55), y2: f1(Math.sin(k * Math.PI / 3) * r * .55), stroke: '#6a7076', 'stroke-width': 2 }, W); ruedas.push([W, cx, r]); };
+  let escape = [-60, -14];
+  if (tipo === 'chiva') { const c = o.color ?? '#c93a36', L = 300, Hh = 120, x0 = -150;
+    s('path', { d: polyD([[x0, -26], [x0 + L - 60, -26], [x0 + L - 60, -Hh], [x0, -Hh]]), fill: '#f2e6c8' }, cuerpo);
+    ['#c93a36', '#e8b12a', '#2a5aa8', '#3f8a4a'].forEach((cc, k) => s('rect', { x: x0, y: -40 - k * 7, width: L - 60, height: 7, fill: cc }, cuerpo));
+    for (let k = 0; k < 6; k++) { const wx = x0 + 10 + k * 38; s('rect', { x: wx, y: -Hh + 14, width: 30, height: 44, rx: 4, fill: '#3a4a58' }, cuerpo); s('rect', { x: wx, y: -Hh + 40, width: 30, height: 4, fill: '#7a4a2a' }, cuerpo);
+      s('path', { d: `M${wx - 3} ${-Hh + 12} q18 -10 36 0`, fill: 'none', stroke: ['#c93a36', '#2a5aa8', '#e8b12a'][k % 3], 'stroke-width': 4 }, cuerpo); }
+    s('path', { d: `M${x0 + L - 60} -26 L${x0 + L - 60} ${-Hh} L${x0 + L - 30} ${-Hh + 30} L${x0 + L - 30} -70 L${x0 + L} -60 L${x0 + L} -26 Z`, fill: c }, cuerpo);
+    s('path', { d: `M${x0 + L - 56} ${-Hh + 8} L${x0 + L - 34} ${-Hh + 32} L${x0 + L - 34} -74 L${x0 + L - 56} -74 Z`, fill: '#a8c8d8', opacity: .9 }, cuerpo);
+    s('rect', { x: x0 - 4, y: -Hh - 8, width: L - 50, height: 8, fill: '#6a3e22' }, cuerpo);
+    if (o.carga !== false) for (let k = 0; k < 7; k++) { const cx = x0 + 10 + k * 34 + R() * 6, cw = 26 + R() * 8, ch = 16 + R() * 16; s('rect', { x: f1(cx), y: f1(-Hh - 8 - ch), width: f1(cw), height: f1(ch), rx: 4, fill: ['#d9b97a', '#b8864a', '#7a9a5a', '#c94336'][k % 4] }, cuerpo); }
+    s('text', { x: x0 + 60, y: -Hh + 8, 'font-size': 11, 'font-family': 'Poppins', 'font-weight': 700, fill: '#2a5aa8' }, cuerpo, o.letrero ?? 'LA VELOZ DEL CAUCA');
+    s('rect', { x: x0 + L - 10, y: -40, width: 12, height: 8, rx: 2, fill: '#ffe9a8' }, cuerpo); s('rect', { x: x0 - 6, y: -30, width: L + 8, height: 6, fill: '#4a4a4a' }, cuerpo);
+    rueda(x0 + 50, 22); rueda(x0 + L - 50, 22); escape = [x0 - 6, -18]; }
+  else if (tipo === 'willys') { const c = o.color ?? '#4f6f4a', x0 = -66;
+    s('path', { d: polyD([[x0, -22], [x0 + 132, -22], [x0 + 132, -48], [x0 + 92, -54], [x0 + 86, -56], [x0, -56]]), fill: degradado(G, [[0, tono(c, .15)], [1, tono(c, -.2)]]) }, cuerpo);
+    s('path', { d: `M${x0 + 34} -56 L${x0 + 36} -88 L${x0 + 40} -88 L${x0 + 40} -56`, fill: '#3a3a3a' }, cuerpo); s('rect', { x: x0 + 36, y: -88, width: 4, height: 32, fill: '#9ab8c8', opacity: .6 }, cuerpo);
+    s('path', { d: `M${x0 + 4} -56 Q${x0 + 20} -84 ${x0 + 36} -86 L${x0 + 36} -56 Z`, fill: o.capota === false ? 'none' : '#c9bfa0' }, cuerpo);
+    s('rect', { x: x0 + 104, y: -48, width: 26, height: 22, fill: tono(c, -.25) }, cuerpo); for (let k = 0; k < 6; k++) s('line', { x1: x0 + 107 + k * 4, x2: x0 + 107 + k * 4, y1: -46, y2: -30, stroke: '#2a2a2a', 'stroke-width': 1.4 }, cuerpo);
+    s('circle', { cx: x0 + 126, cy: -44, r: 4.5, fill: '#fff3c8', stroke: '#2a2a2a' }, cuerpo); s('circle', { cx: x0 - 4, cy: -40, r: 16, fill: '#1e1c1c' }, cuerpo);
+    if (o.carga) for (let k = 0; k < 3; k++) s('path', { d: suaveD([[x0 + 4 + k * 12, -56], [x0 + 18 + k * 12, -58], [x0 + 20 + k * 12, -78 - k * 3], [x0 + 6 + k * 12, -76 - k * 3]], true), fill: '#d9b97a', stroke: '#8a6a3a', 'stroke-width': .8 }, cuerpo);
+    rueda(x0 + 28, 17); rueda(x0 + 108, 17); escape = [x0 - 2, -16]; }
+  else { const c = o.color ?? '#c93a36';
+    s('path', { d: 'M-24 -22 L4 -24 L18 -36 L26 -36 L22 -24 L30 -18', fill: 'none', stroke: c, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, cuerpo);
+    s('path', { d: suaveD([[-12, -30], [10, -32], [12, -24], [-10, -22]], true), fill: '#2a2a2a' }, cuerpo); s('path', { d: 'M-6 -24 L-8 -12 L6 -12 L8 -22 Z', fill: '#6a7076' }, cuerpo);
+    s('path', { d: 'M22 -36 L28 -48 L34 -48', fill: 'none', stroke: '#2a2a2a', 'stroke-width': 2.4 }, cuerpo); s('circle', { cx: 30, cy: -38, r: 3.5, fill: '#fff3c8' }, cuerpo);
+    rueda(-22, 13); rueda(26, 13); escape = [-30, -12]; }
+  let xPrev = xAt(-1 / 30);
+  const upd = t => { const xx = xAt(t), v = (xx - xAt(t - 1 / 30)) * 30, a = (v - (xAt(t - 1 / 30) - xAt(t - 2 / 30)) * 30) * 30, yy = suelo(xx), dist = xx - (o.x ?? 300);
+    const reb = Math.abs(v) > 2 ? Math.sin(t * 17) * .8 + Math.sin(t * 7.3) * .6 : 0, incl = clamp(-a * .002, -2.5, 2.5);
+    T(G, `translate(${f1(xx)} ${f1(yy)}) scale(${dir * e} ${e})`); T(cuerpo, `translate(0 ${f1(reb)}) rotate(${f1(incl)})`);
+    ruedas.forEach(([W, cx, r]) => T(W, `translate(${cx} ${-r}) rotate(${f1(dist / (r * e) * 180 / Math.PI * dir)})`));
+    humo.forEach((h, k) => { const u = ((t * 1.6 + k / 8) % 1); const on = Math.abs(v) > 2 || tipo !== 'moto' ? (Math.abs(v) > 2 ? .5 : .15) : 0; h.setAttribute('cx', f1(escape[0] - u * 40)); h.setAttribute('cy', f1(escape[1] - u * 20)); h.setAttribute('r', f1(3 + u * 10)); h.setAttribute('opacity', f1(on * Math.sin(u * Math.PI))); }); };
+  upd.x = xAt; return upd;
+}
+
+/* ============================== AULA ============================== */
+/* aula(g, {w, h, tablero:[líneas], grado, semilla}) → upd(t)
+   Salón de clase en perspectiva: muro con zócalo, tablero verde con marco y repisa de tizas (escritura en tiza),
+   cartelera con fichas, bandera de Colombia, reloj que avanza, ventanales con luz que entra y cortinas que se mecen,
+   ventilador de techo que gira, piso de baldosa, pupitres en filas con morrales y cuadernos, escritorio del profesor
+   con libros y globo terráqueo. upd.filas = posiciones de los pupitres (para sentar personajes). */
+function aula(g, o = {}) {
+  const W = o.w ?? 1010, H = o.h ?? 720, R = rng(o.semilla ?? 161), G = s('g', {}, g), VP = [W * .55, H * .42], muro = o.color ?? '#efe6d2';
+  const bx0 = W * .16, bx1 = W * .94, by0 = H * .08, by1 = H * .6, persp = (x, y, k) => [VP[0] + (x - VP[0]) * k, VP[1] + (y - VP[1]) * k];
+  s('path', { d: polyD([[0, 0], [W, 0], [bx1, by0], [bx0, by0]]), fill: '#f4f0e6' }, G);
+  s('path', { d: polyD([[0, 0], [bx0, by0], [bx0, by1], [0, H]]), fill: degradado(G, [[0, tono(muro, -.14)], [1, tono(muro, 0)]], { x1: 0, x2: 1, y1: 0, y2: 0 }) }, G);
+  s('path', { d: polyD([[W, 0], [bx1, by0], [bx1, by1], [W, H]]), fill: tono(muro, -.1) }, G);
+  s('path', { d: polyD([[bx0, by1], [bx1, by1], [W, H], [0, H]]), fill: degradado(G, [[0, '#b9a88a'], [1, '#d4c4a4']]) }, G);
+  const pis = s('g', { opacity: .4 }, G); for (let k = -10; k <= 10; k++) { const xb = VP[0] + k * (bx1 - bx0) / 10, [xf] = persp(xb, by1, 3.4); s('line', { x1: f1(xb), y1: by1, x2: f1(xf), y2: H + 60, stroke: '#8f7f62', 'stroke-width': 1 }, pis); }
+  for (let k = 1; k < 9; k++) { const yy = by1 + (H - by1) * Math.pow(k / 9, 1.7); s('line', { x1: 0, x2: W, y1: f1(yy), y2: f1(yy), stroke: '#8f7f62', 'stroke-width': 1 }, pis); }
+  s('rect', { x: bx0, y: by0, width: bx1 - bx0, height: by1 - by0, fill: muro }, G); s('rect', { x: bx0, y: by1 - 60, width: bx1 - bx0, height: 60, fill: '#2f6f8f' }, G); s('rect', { x: bx0, y: by1 - 63, width: bx1 - bx0, height: 4, fill: '#24566f' }, G);
+  // ventanales (pared izquierda) con luz y cortinas
+  const vent = [[bx0 * .14, H * .16], [bx0 * .88, H * .14], [bx0 * .88, H * .44], [bx0 * .14, H * .54]];
+  s('path', { d: polyD(vent), fill: degradado(G, [[0, '#cfe8f8'], [1, '#eaf3e0']]) }, G);
+  for (let k = 1; k < 3; k++) { const u = k / 3; s('line', { x1: f1(lerp(vent[0][0], vent[1][0], u)), y1: f1(lerp(vent[0][1], vent[1][1], u)), x2: f1(lerp(vent[3][0], vent[2][0], u)), y2: f1(lerp(vent[3][1], vent[2][1], u)), stroke: '#8a8a8a', 'stroke-width': 3 }, G); }
+  s('path', { d: polyD(vent), fill: 'none', stroke: '#9a9a9a', 'stroke-width': 5 }, G);
+  s('path', { d: polyD([[bx0 * .9, by1 + 10], [W * .45, by1 + 24], [W * .55, H], [bx0 * .2, H]]), fill: '#fff6dc', opacity: .25 }, G);
+  const cort = s('path', { fill: '#e8b12a', opacity: .85 }, G);
+  // tablero verde con tiza
+  const tb = [bx0 + 70, by0 + 36, 360, 170]; s('rect', { x: tb[0] - 8, y: tb[1] - 8, width: tb[2] + 16, height: tb[3] + 16, rx: 3, fill: '#8a5a32' }, G);
+  s('rect', { x: tb[0], y: tb[1], width: tb[2], height: tb[3], fill: degradado(G, [[0, '#2f5a46'], [1, '#26493a']]) }, G);
+  for (let k = 0; k < 14; k++) s('path', { d: `M${f1(tb[0] + R() * tb[2])} ${f1(tb[1] + R() * tb[3])} q20 ${f1((R() - .5) * 10)} 60 0`, stroke: '#fff', 'stroke-width': 6, opacity: .035, fill: 'none' }, G);
+  (o.tablero || ['Hoy: funciones lineales', 'y = mx + b', 'm = (y₂ − y₁)/(x₂ − x₁)']).forEach((l, k) => s('text', { x: tb[0] + 18, y: tb[1] + 40 + k * 42, 'font-size': k ? 24 : 19, 'font-family': 'Poppins', fill: '#f4f1e8', opacity: .93 }, G, l));
+  s('rect', { x: tb[0] - 6, y: tb[1] + tb[3] + 6, width: tb[2] + 12, height: 6, fill: '#6a4426' }, G); [10, 40, 52].forEach((dx, k) => s('rect', { x: tb[0] + dx, y: tb[1] + tb[3] + 2, width: 14, height: 4, rx: 2, fill: ['#fff', '#f2d24a', '#f2a6c8'][k] }, G));
+  s('rect', { x: tb[0] + tb[2] - 70, y: tb[1] + tb[3] - 2, width: 40, height: 10, rx: 2, fill: '#5a3a2a' }, G);
+  // bandera, cartelera, reloj
+  const bd = [bx0 + 470, by0 + 30]; s('line', { x1: bd[0], x2: bd[0], y1: bd[1] - 6, y2: bd[1] + 70, stroke: '#7a6a5a', 'stroke-width': 3 }, G);
+  const bandera = s('g', {}, G); [['#f2c400', 0, 24], ['#1f4fa0', 24, 12], ['#c8102e', 36, 12]].forEach(([c, y0, hh]) => s('rect', { x: bd[0] + 2, y: bd[1] + y0, width: 62, height: hh, fill: c }, bandera));
+  const cart = [bx0 + 560, by0 + 30, 170, 110]; s('rect', { x: cart[0], y: cart[1], width: cart[2], height: cart[3], fill: '#c9a06a', stroke: '#8a6a3a', 'stroke-width': 4 }, G);
+  for (let k = 0; k < 7; k++) { const cx = cart[0] + 10 + (k % 4) * 40 + R() * 4, cy = cart[1] + 10 + Math.floor(k / 4) * 50 + R() * 4; s('rect', { x: f1(cx), y: f1(cy), width: 32, height: 40, fill: ['#fff', '#f9e79f', '#aed6f1', '#f5b7b1', '#d5f5e3'][k % 5], transform: `rotate(${f1((R() - .5) * 8)} ${f1(cx + 16)} ${f1(cy + 20)})` }, G);
+    s('circle', { cx: f1(cx + 16), cy: f1(cy + 3), r: 2.2, fill: '#c94336' }, G); for (let q = 0; q < 3; q++) s('line', { x1: f1(cx + 5), x2: f1(cx + 26), y1: f1(cy + 14 + q * 8), y2: f1(cy + 14 + q * 8), stroke: '#8a949c', 'stroke-width': 1 }, G); }
+  const rl = [bx0 + 500, by0 + 140]; s('circle', { cx: rl[0], cy: rl[1], r: 18, fill: '#fff', stroke: '#36424d', 'stroke-width': 3 }, G);
+  const mh = s('line', { x1: rl[0], y1: rl[1], stroke: '#36424d', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, G), mm = s('line', { x1: rl[0], y1: rl[1], stroke: '#c94336', 'stroke-width': 1.4 }, G);
+  // ventilador de techo
+  const vf = [W * .55, by0 + 6]; s('line', { x1: vf[0], x2: vf[0], y1: 0, y2: vf[1] + 14, stroke: '#6a6a6a', 'stroke-width': 3 }, G); const aspas = s('g', {}, G);
+  for (let k = 0; k < 3; k++) s('ellipse', { cx: 60, cy: 0, rx: 58, ry: 7, fill: '#8a6a4a', transform: `rotate(${k * 120})` }, aspas); s('circle', { cx: vf[0], cy: vf[1] + 16, r: 9, fill: '#5a5a5a' }, G);
+  // escritorio del profesor
+  const ed = [bx1 - 190, by1 + 40]; s('path', { d: polyD([[ed[0], ed[1]], [ed[0] + 170, ed[1]], [ed[0] + 180, ed[1] + 14], [ed[0] - 6, ed[1] + 14]]), fill: '#8a5a32' }, G);
+  s('rect', { x: ed[0] - 4, y: ed[1] + 14, width: 182, height: 70, fill: '#6f4626' }, G); s('rect', { x: ed[0] + 10, y: ed[1] + 24, width: 60, height: 50, fill: 'none', stroke: '#5a3a1e', 'stroke-width': 2 }, G);
+  [['#2f5a8a', 0], ['#c94336', 1], ['#e8b12a', 2]].forEach(([c, k]) => s('rect', { x: ed[0] + 20, y: ed[1] - 8 - k * 7, width: 50 - k * 4, height: 7, fill: c }, G));
+  s('circle', { cx: ed[0] + 130, cy: ed[1] - 26, r: 20, fill: '#4f9ac9' }, G); s('path', { d: `M${ed[0] + 118} ${ed[1] - 34} q8 -4 14 4 q-4 8 4 14 q-10 2 -14 -6 Z M${ed[0] + 134} ${ed[1] - 20} q8 0 10 -8`, fill: '#6fbf6f' }, G);
+  s('path', { d: `M${ed[0] + 130} ${ed[1] - 6} l0 6 M${ed[0] + 120} ${ed[1]} l20 0 M${ed[0] + 108} ${ed[1] - 26} a22 22 0 0 0 22 22`, stroke: '#9a7a4a', 'stroke-width': 2.4, fill: 'none' }, G);
+  // pupitres en filas (de atrás hacia delante)
+  const filas = [];
+  for (let r = 0; r < 3; r++) { const yy = by1 + 30 + r * 62, k = 1 + r * .38; for (let c = 0; c < 4; c++) { const xc = VP[0] + (c - 1.5) * 150 * k - 120, P = s('g', {}, G); filas.push([xc, yy + 52 * k]);
+    s('path', { d: polyD([[xc - 40 * k, yy], [xc + 40 * k, yy], [xc + 46 * k, yy + 16 * k], [xc - 46 * k, yy + 16 * k]]), fill: '#c9a06a' }, P); s('rect', { x: f1(xc - 46 * k), y: f1(yy + 16 * k), width: f1(92 * k), height: f1(4 * k), fill: '#9a7a4a' }, P);
+    [[-38, 1], [38, 1]].forEach(([dx]) => s('rect', { x: f1(xc + dx * k - 2 * k), y: f1(yy + 20 * k), width: f1(4 * k), height: f1(32 * k), fill: '#4a4a4a' }, P));
+    s('rect', { x: f1(xc - 20 * k), y: f1(yy - 30 * k), width: f1(40 * k), height: f1(26 * k), rx: f1(3 * k), fill: '#2f6f8f' }, P);
+    if (R() < .7) s('rect', { x: f1(xc - 14 * k), y: f1(yy + 3 * k), width: f1(24 * k), height: f1(9 * k), fill: ['#fff', '#f9e79f', '#aed6f1'][c % 3], transform: `rotate(${f1((R() - .5) * 10)} ${f1(xc)} ${f1(yy + 7 * k)})` }, P);
+    if (R() < .5) s('path', { d: suaveD([[xc + 44 * k, yy + 52 * k], [xc + 42 * k, yy + 28 * k], [xc + 60 * k, yy + 26 * k], [xc + 62 * k, yy + 52 * k]], true), fill: ['#c94336', '#2f5a8a', '#3f8a4a', '#e8b12a'][(c + r) % 4] }, P); } }
+  s('rect', { x: 0, y: 0, width: W, height: H, fill: degradado(G, [[0, '#000', 0], [.75, '#000', 0], [1, '#000', .16]], { radial: true, cx: .5, cy: .45, r: .75 }) }, G);
+  const upd = t => { T(aspas, `translate(${vf[0]} ${vf[1] + 16}) scale(1 .28) rotate(${f1(t * 300)})`);
+    const ang = t * 6 * Math.PI / 30; mh.setAttribute('x2', f1(rl[0] + Math.sin(ang / 12 + 1) * 9)); mh.setAttribute('y2', f1(rl[1] - Math.cos(ang / 12 + 1) * 9)); mm.setAttribute('x2', f1(rl[0] + Math.sin(ang) * 14)); mm.setAttribute('y2', f1(rl[1] - Math.cos(ang) * 14));
+    const sw = Math.sin(t * 1.3) * 6 + Math.sin(t * 2.9) * 2; cort.setAttribute('d', `M${f1(vent[1][0] - 2)} ${f1(vent[1][1] - 2)} L${f1(vent[1][0] + 20)} ${f1(vent[1][1] - 4)} Q${f1(vent[1][0] + 26 + sw)} ${f1((vent[1][1] + vent[2][1]) / 2)} ${f1(vent[2][0] + 18 + sw * 1.6)} ${f1(vent[2][1] + 6)} L${f1(vent[2][0] - 2)} ${f1(vent[2][1] + 4)} Z`);
+    T(bandera, `skewY(${f1(Math.sin(t * 2.2) * 2)})`); };
+  upd.filas = filas; return upd;
+}
+
+return { ESC, HORAS, tinte, rio, mar, cafeto, cafetal, platano, cana, caballo, perro, cerdo, pueblo, vehiculo, aula, luzEscena, tono, lejania, ladoSol, suaveD, polyD, fbm1, degradado, cielo, cordillera, dunas, terreno, rocas, lluvia, aves, hojaCompuesta, arbol, cultivoMora, casa, observatorio, gallina, vaca, mariposas, vaso, erlenmeyer, aforado, laboratorio };
 })();

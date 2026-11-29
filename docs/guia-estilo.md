@@ -39,6 +39,15 @@ Todo sigue siendo vector + código (SVG), determinista y en función de `t`.
 | `vaca` (`raza`: `cebu`, `holstein`, `criolla`; `cabeza`: `pastar`, `alerta`, `auto`) | anatomía real: corvejón, ubre, papada, giba del cebú; pasta con la cabeza vertical, rumia, espanta moscas con cola y orejas |
 | `gallina` (`color`: `roja`, `blanca`, `negra`, `pinta`; `camina`) | plumaje por hileras, esclavina, cresta y barbillas, tarsos escamosos; picotea, escarba, sacude la cabeza y camina |
 | `mariposas`, `aves` (`bandada` o `condor`) | vida de fondo |
+| `rio` (`lejos`, `cerca`, `rocas`, `corriente`) | río con reflejo de la orilla que ondula, corriente, brillo del sol o la luna, piedras con espuma y juncos |
+| `mar` (`horizonte`, `orilla`) | mar con crestas que avanzan, brillo, resaca que sube y baja y arena mojada |
+| `cafetal`, `cafeto` | surcos de café en ladera con sombrío de plátano; cafetos cónicos con cerezas verdes, amarillas, rojas y vino |
+| `platano`, `cana` | mata de plátano con hojas rasgadas, hojas secas y racimo con bellota; cañaduzal con nudos, hojas arqueadas y espigas |
+| `caballo` (`color`, `mula`, `carga`, `camina`) | caballo o mula con crin, corvejones y cascos; pasta, mueve orejas y cola, camina al paso; carga de bultos de café |
+| `perro` (`color`, `pose`), `cerdo` (`color`) | perro criollo parado o sentado que jadea, ladea la cabeza y mueve la cola; cerdo que hoza |
+| `pueblo` (`iglesia`, `tienda`, `letrero`, `banderines`) | calle de pueblo: fachadas con zócalo, balcones con materas, aleros de teja, iglesia de dos torres, tienda con toldo, faroles, empedrado |
+| `vehiculo` (`tipo`: `chiva`, `willys`, `moto`; `ruta`) | ruedas que giran sin patinar, suspensión, inclinación al arrancar y frenar, humo del escape |
+| `aula` (`tablero`) | salón de clase: tablero verde con tiza, bandera, cartelera, reloj, ventilador que gira, cortinas, pupitres y escritorio |
 | `lluvia` | gotas con salpicadura en el suelo |
 | `laboratorio` | sala completa: muro, LED, ventana con persianas, piso en perspectiva, tabla periódica, tablero, estantería de reactivos, campana extractora, mesón de resina, poceta, balanza analítica, agitador magnético, bureta, gradilla, microscopio y monitor |
 | `vaso`, `erlenmeyer`, `aforado` | vidriería suelta con líquido, menisco y graduaciones |
