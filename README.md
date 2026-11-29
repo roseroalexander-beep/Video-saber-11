@@ -24,6 +24,7 @@ bash motor/final.sh videos/01 audio01.mp3 salida/01-tema.mp4  # mezcla, MP4 y re
 | `motor/` | `engine.js` (núcleo + ayudantes), `style.css`, scripts de transcripción (`ts.py`), alineación (`align.py`), datos (`mkdata.py`), render (`render.py`, `rend.sh`), mezcla (`mix.py`), cierre (`final.sh`), hoja de contacto (`sheet.py`) |
 | `plantilla/` | `index.html` y `video.js` vacío con la estructura |
 | `ejemplos/causalidad/` | Banco de pruebas de `motor/fisica.js`: la misma escena de Atacama con el motor actual (arriba) y con la capa de causalidad (abajo), 14 s. Se abre y se renderiza como cualquier video (`rend.sh`, `final.sh`) |
+| `ejemplos/personaje-v2/` | Piloto del personaje 2.0 (`motor/persona2.js`): la misma escena con `makePerson` arriba y `makePersona2` abajo, con las mismas causas y tiempos; `hoja.html` es la hoja de modelo (3 vistas, 6 gestos, Florencia por receta) |
 | `ejemplos/reto2/` | Los 10 videos del Reto AlexRMate N.° 2 (28-nov-2026), probados: termómetro y día-noche, carrera que ordena datos, pilas de paquetes, prisma isométrico, tabla con cocientes, bloques de 10 %, plano cartesiano + piso isométrico, triángulo rectángulo y faro, barras que se nivelan (promedio), gráfica por tramos con globo |
 | `videos/` | Trabajo de cada lote (no se sube: frames, audios y MP4 están en `.gitignore`) |
 
@@ -48,6 +49,18 @@ Se carga después de `engine.js` (la plantilla ya la incluye) y no cambia nada d
 Corrige de paso dos defectos del `walker` actual (medido en el banco): el pie apoyado patinaba ~19 px/s cuando `sc ≠ 1` (ahora 0,5 px/s) y los pies saltaban a la pose quieta al llegar (ahora cada tramo termina con los dos pies apoyados).
 
 Límites: el paso de `makePerson` mide 26 px fijos, así que correr se ve como un paso rápido; agacharse hasta el suelo usa `crouch` ≈ 2,7.
+
+## Personaje 2.0 (`motor/persona2.js`, piloto del 29-nov-2026)
+
+Personaje de «papel recortado con volumen» con la misma interfaz que `makePerson` (`upd(st, t)`, `.g`, `.held`). Es opcional: se usa con `crearActor(parent, aspecto, { fabrica: makePersona2 })`; sin esa opción todo sigue con `makePerson`. `engine.js` no cambia.
+
+- ~5,4 cabezas de alto; vista de tres cuartos con giro real (al voltear pasa por la vista de frente).
+- Cabeza 2.5D por cortes: ojos con párpados, iris y brillo; cejas; nariz, boca, orejas, barba, gafas y gorro se escorzan solos.
+- Gestos: `neutro`, `alegria`, `preocupacion`, `sorpresa`, `concentracion`, `enojo` (también los números de `mood` de siempre); se mezclan en 0,2 s.
+- Esqueleto con cuello, torso que se inclina al agacharse, codos, muñecas, rodillas, tobillos y zapatos que ruedan; manos con pulgar que agarran lo que llevan.
+- Luz de un lado (`aspecto.luz`, por defecto arriba a la derecha): base, sombra y brillo por pieza, contorno de color y sombra de papel entre capas.
+- Recetas: el mismo `aspecto` de `makePerson` más `peinado` (`corto`, `cola`), `cuerpo` (`h`, `m`), `iris`, `rubor`, `shoe`, `shirt`.
+- Las poses de mano se escriben en medidas de `makePerson` y se traducen al cuerpo nuevo. `crearActor` ahora pasa `paso` (largo real del paso de cada tramo), `animoDe`/`animoK` y expone `A.persona` y `A.ancla('cola'|'cuello'|'cabeza', t)`.
 
 ## Reglas que el motor ya cumple
 1080×1920, 30 fps; portada 5 s sin encabezado ni subtítulos (tiras: SABER 11, MATEMÁTICAS, tema, historieta, gancho, PREGUNTA NN); español en una línea en y 961 y en inglés a 60 px del borde; últimos segundos con «Sigue el enlace para adquirir material de estudio Saber 11 de Matemáticas»; textura de papel de lija; solo el MP4 con audio.
