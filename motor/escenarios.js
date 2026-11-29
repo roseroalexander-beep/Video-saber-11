@@ -466,40 +466,143 @@ function observatorio(g, o = {}) {
 }
 
 /* ============================== ANIMALES ============================== */
-/* gallina(g, {x, y, esc, color, semilla}) → upd(t) · picotea con la cabeza, cresta, plumas de la cola y patas */
+/* Criterio: anatomía real (proporciones, articulaciones, masa), sombreado por volumen con la luz de la escena y
+   movimientos de la especie (pastar, rumiar, espantar moscas; picotear, escarbar, sacudir la cabeza).
+   Todos de perfil mirando a la derecha con los pies en y = 0; dir: -1 los voltea. */
+function clipCon(G, d) { const id = uid('ca'), cp = s('clipPath', { id }, defsDe(G)); s('path', { d }, cp); return `url(#${id})`; }
+function manchasEn(G, R, zona, n, col, op = .95) { const [x0, y0, x1, y1] = zona; for (let k = 0; k < n; k++) { const mx = x0 + R() * (x1 - x0), my = y0 + R() * (y1 - y0), mr = 6 + R() * 12, pts = [];
+  for (let q = 0; q < 11; q++) { const a = q / 11 * Math.PI * 2, rr = mr * (.55 + R() * .7); pts.push([mx + Math.cos(a) * rr * 1.25, my + Math.sin(a) * rr]); } s('path', { d: suaveD(pts, true), fill: col, opacity: op }, G); } }
+
+/* gallina(g, {x, y, esc, color:'roja'|'blanca'|'negra'|'pinta', dir, camina:[[t0,t1,dx]], semilla}) → upd(t)
+   Cuerpo de gota con cola alta, esclavina de plumas en el cuello, ala con hileras de plumas, cresta y barbillas,
+   tarsos escamosos con cuatro dedos. Picotea inclinando cuerpo y cuello, escarba con una pata y sacude la cabeza. */
+const PLUMAJE = { roja: ['#a5532c', '#6d2f1a', '#2c2624', '#d7894a'], blanca: ['#f3efe6', '#cfc6b6', '#e6dfd2', '#ffffff'], negra: ['#2f2b2e', '#1b181b', '#16201c', '#4c4650'], pinta: ['#9c8f80', '#5b5049', '#3a3532', '#d6cdbf'] };
 function gallina(g, o = {}) {
-  const x = o.x ?? 400, y = o.y ?? 600, e = o.esc ?? 1, col = o.color ?? '#a8572f', R = rng(o.semilla ?? 41), G = s('g', {}, g), cab = s('g', {}, G), ls = ladoSol(x), dir = o.dir ?? 1;
-  T(G, `translate(${x} ${y}) scale(${dir * e} ${e})`);
-  s('ellipse', { cx: 0, cy: 1, rx: 16, ry: 3, fill: '#3a2a20', opacity: .25 }, G);
-  [[-3, 0], [4, 0]].forEach(([px]) => s('path', { d: `M${px} -12 L${px} 0 M${px - 3} 0 L${px + 4} 0`, stroke: '#d9a02f', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, G));
-  s('path', { d: suaveD([[-16, -26], [-6, -30], [8, -26], [12, -18], [4, -11], [-10, -11], [-18, -18]], true), fill: col }, G);
-  s('path', { d: suaveD([[-16, -26], [-24, -40], [-14, -30], [-20, -44], [-10, -30]], true), fill: tono(col, -.35) }, G);
-  s('path', { d: suaveD([[-8, -24], [4, -22], [2, -15], [-9, -16]], true), fill: tono(col, -.2), opacity: .8 }, G);
-  s('path', { d: suaveD([[-12, -14], [6, -13], [4, -11], [-10, -11]], true), fill: tono(col, -.4), opacity: .7 }, G);
-  s('circle', { cx: 0, cy: 0, r: 6.5, fill: col }, cab); s('path', { d: 'M-3 -6 q2 -6 4 -1 q2 -5 4 0 q2 -3 2 2 Z', fill: '#d62f2f' }, cab);
-  s('path', { d: 'M5.5 -1 L10 1 L5.5 2.5 Z', fill: '#e7b23a' }, cab); s('circle', { cx: 2.5, cy: -1.5, r: 1.2, fill: '#1b1418' }, cab); s('path', { d: 'M3 3 q2 5 4 1', fill: '#d62f2f' }, cab);
-  const ph = R() * 5;
-  return t => { const u = (t * .7 + ph) % 2.4, pic = u < .5 ? Math.sin(u / .5 * Math.PI) : 0; T(cab, `translate(${f1(10 + pic * 6)} ${f1(-30 + pic * 24)}) rotate(${f1(pic * 50)})`); };
+  const x = o.x ?? 400, y = o.y ?? 600, e = o.esc ?? 1, R = rng(o.semilla ?? 41), dir = o.dir ?? 1, [c0, c1, cCola, cBri] = PLUMAJE[o.color ?? 'roja'] || PLUMAJE.roja;
+  const G = s('g', {}, g), sombra = s('ellipse', { cx: 0, cy: 0, rx: 15, ry: 2.6, fill: '#2a2018', opacity: .28 }, G);
+  const patas = [s('g', {}, G), s('g', {}, G)], cuerpo = s('g', {}, G), cuello = s('g', {}, cuerpo);
+  const pata = (P, osc) => { const c = osc ? '#b9821f' : '#dca236'; s('path', { d: 'M0 -13 L0.6 -3', stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, P);
+    for (let k = 0; k < 4; k++) s('line', { x1: -.6, x2: 1.4, y1: f1(-11 + k * 2.2), y2: f1(-11 + k * 2.2), stroke: tono(c, -.35), 'stroke-width': .5 }, P);
+    s('path', { d: 'M0.6 -2 L7 0 M0.6 -2 L4 1 M0.6 -2 L-0.5 1 M0.6 -2 L-4 -0.5', stroke: c, 'stroke-width': 1.5, 'stroke-linecap': 'round', fill: 'none' }, P); };
+  pata(patas[0], true); pata(patas[1], false);
+  // cola (rectrices y hoces) detrás del cuerpo
+  const cola = s('g', {}, cuerpo);
+  [[-14, -40, -4], [-19, -44, 0], [-24, -42, 3], [-27, -37, 6]].forEach(([tx, ty, k], i) => s('path', { d: `M-12 -24 Q${tx - 6} ${ty + 2} ${tx} ${ty} Q${tx + 4} ${ty + 6} -6 -24 Z`, fill: i % 2 ? cCola : tono(cCola, .12), opacity: .96 }, cola));
+  s('path', { d: 'M-14 -26 Q-30 -44 -22 -46 Q-20 -36 -10 -27', fill: 'none', stroke: tono(cCola, .45), 'stroke-width': .8, opacity: .7 }, cola);
+  // cuerpo
+  const dC = suaveD([[13, -30], [15, -21], [9, -12], [-1, -9], [-12, -11], [-19, -18], [-17, -27], [-6, -31], [4, -33]], true);
+  s('path', { d: dC, fill: degradado(G, [[0, tono(c0, .12)], [.6, c0], [1, tono(c0, -.3)]]) }, cuerpo);
+  const cc = s('g', { 'clip-path': clipCon(G, dC) }, cuerpo);
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) s('path', { d: `M${f1(-15 + k * 4 + r * 1.5)} ${f1(-26 + r * 4)} q2 3 4 0`, fill: 'none', stroke: tono(c0, -.25), 'stroke-width': .6, opacity: .55 }, cc);
+  s('path', { d: suaveD([[-16, -12], [10, -12], [6, -8], [-8, -7]], true), fill: '#000', opacity: .18 }, cc);
+  // ala plegada con hileras de plumas (coberteras, secundarias, primarias)
+  const ala = s('g', {}, cuerpo);
+  s('path', { d: suaveD([[6, -27], [-4, -28], [-15, -24], [-17, -18], [-8, -16], [3, -19]], true), fill: tono(c0, -.12) }, ala);
+  for (let k = 0; k < 5; k++) s('path', { d: `M${f1(-15 + k * 3.6)} -17 q-1.4 -5 1.8 -8.5`, fill: 'none', stroke: tono(c1, -.1), 'stroke-width': .9, opacity: .8 }, ala);
+  s('path', { d: 'M5 -25 q-8 -2 -16 2 q4 -4 16 -4', fill: tono(c0, .2), opacity: .55 }, ala);
+  s('path', { d: 'M-12 -19 q4 2 12 0', fill: 'none', stroke: tono(c1, -.2), 'stroke-width': 1 }, ala);
+  // cuello con esclavina (plumas en capas) y cabeza
+  T(cuello, 'translate(8 -29)');
+  const nec = suaveD([[-6, 1], [-4, -9], [1, -16], [7, -17], [8, -10], [7, -2], [3, 3]], true);
+  s('path', { d: nec, fill: degradado(G, [[0, cBri], [1, c0]]) }, cuello);
+  for (let k = 0; k < 6; k++) s('path', { d: `M${f1(-4 + k * 1.6)} ${f1(-9 + k * 1.7)} q1 4 -1 7`, fill: 'none', stroke: tono(c0, -.2), 'stroke-width': .6, opacity: .7 }, cuello);
+  const cab = s('g', {}, cuello); T(cab, 'translate(5 -17)');
+  s('path', { d: suaveD([[-4, 1], [-3, -3], [1, -5], [5, -3], [6, 1], [2, 3]], true), fill: cBri }, cab);
+  s('path', { d: 'M-3 -3.4 q.5 -4 2 -1.5 q.6 -4.5 2.2 -1.2 q1 -4 2.2 -.8 q1.8 -2.4 1.6 1.6 L-2 -2.6 Z', fill: '#cf2b26' }, cab);
+  s('path', { d: 'M-3 -3.4 q.5 -4 2 -1.5', fill: 'none', stroke: '#ff6a5a', 'stroke-width': .6 }, cab);
+  s('path', { d: 'M5.5 -1.8 L10 -.2 L5.6 1.3 Z', fill: '#e2b346', stroke: '#b07f22', 'stroke-width': .4 }, cab); s('line', { x1: 5.6, x2: 9.4, y1: -.2, y2: -.2, stroke: '#9d6f1e', 'stroke-width': .4 }, cab);
+  s('path', { d: 'M3.6 1.6 q-.6 4.4 1.6 4.6 q1.8 -.2 1 -4.4 Z', fill: '#c82a24' }, cab); s('ellipse', { cx: -.8, cy: .4, rx: 1.6, ry: 1.3, fill: '#e8e2d6' }, cab);
+  s('circle', { cx: 2.6, cy: -1.3, r: 1.15, fill: '#e59a2a' }, cab); s('circle', { cx: 2.75, cy: -1.3, r: .6, fill: '#111' }, cab); s('circle', { cx: 2.4, cy: -1.6, r: .3, fill: '#fff' }, cab);
+  const ph = R() * 9, mov = o.camina || [];
+  return t => {
+    let dx = 0, andando = 0; for (const [a, b, d] of mov) { if (t >= b) dx += d; else if (t > a) { dx += d * (t - a) / (b - a); andando = 1; } }
+    T(G, `translate(${f1(x + dx * dir)} ${y}) scale(${dir * e} ${e})`);
+    const u = (t + ph) % 6.2;
+    const pic = andando ? 0 : u < .9 ? Math.sin(Math.min(1, u / .35) * Math.PI / 2) * (u > .6 ? 1 - (u - .6) / .3 : 1) : u > 2 && u < 2.9 ? Math.sin((u - 2) / .9 * Math.PI) * .9 : 0;
+    const esc = !andando && u > 3.6 && u < 4.8, sac = u > 5.3 && u < 5.6 ? Math.sin((u - 5.3) * 70) * 9 : 0;
+    const vuelta = u > 1.2 && u < 1.8 ? Math.sin((u - 1.2) / .6 * Math.PI) : 0;
+    T(cuerpo, `rotate(${f1(pic * 30)} -2 -12)`); T(cuello, `translate(8 -29) rotate(${f1(pic * 62 - vuelta * 8)})`); T(cab, `translate(5 -17) rotate(${f1(sac - pic * 10)})`);
+    const fase = andando ? t * 7 : 0, ra = esc ? Math.max(0, Math.sin((u - 3.6) * 16)) : 0;
+    T(patas[0], `translate(${f1(-3 + Math.sin(fase) * 3)} ${f1(-Math.max(0, Math.cos(fase)) * 2.5 * andando)})`);
+    T(patas[1], `translate(${f1(3 - Math.sin(fase) * 3 - ra * 4)} ${f1(-Math.max(0, -Math.cos(fase)) * 2.5 * andando - ra * 3)})`);
+  };
 }
 
-/* vaca(g, {x, y, esc, color, manchas, dir, semilla}) → upd(t) · pastando: cabeza abajo que se mueve, cola que se mece, manchas */
+/* vaca(g, {x, y, esc, raza:'cebu'|'holstein'|'criolla', dir, cabeza:'pastar'|'alerta'|'auto', semilla}) → upd(t)
+   Línea dorsal recta con cadera y tuberosidades, pecho profundo, flanco y vientre; patas delanteras rectas y
+   traseras con corvejón; ubre, papada, cuernos, orejas, morro húmedo. Cebú: giba, papada grande y orejas caídas.
+   Pasta (cuello bajo con mordiscos), levanta la cabeza y rumia, espanta moscas con cola y orejas, piel que tiembla. */
+const RAZAS = { cebu: { piel: '#e7e1d6', sombra: '#a79f95', mancha: null, morro: '#3a3434', cuerno: '#cdbfa4' },
+  holstein: { piel: '#f3efe8', sombra: '#b8b2a8', mancha: '#24201f', morro: '#e3a8a0', cuerno: '#e6dcc4' },
+  criolla: { piel: '#9a5f36', sombra: '#5b341d', mancha: null, morro: '#3a2c28', cuerno: '#e6d8b8' } };
 function vaca(g, o = {}) {
-  const x = o.x ?? 500, y = o.y ?? 600, e = o.esc ?? 1, col = o.color ?? '#f2ede4', man = o.manchas ?? '#3b2f2f', G = s('g', {}, g), cola = s('g', {}, G), cab = s('g', {}, G), R = rng(o.semilla ?? 43), ls = ladoSol(x);
-  T(G, `translate(${x} ${y}) scale(${(o.dir ?? 1) * e} ${e})`);
-  s('ellipse', { cx: 0, cy: 2, rx: 70, ry: 7, fill: '#3a2a20', opacity: .25 }, G);
-  [[-40, 1], [-26, 0], [30, 1], [42, 0]].forEach(([px, k]) => { s('path', { d: `M${px} -40 L${px + 2} -4`, stroke: k ? tono(col, -.3) : col, 'stroke-width': 9, 'stroke-linecap': 'round' }, G); s('rect', { x: px - 3, y: -6, width: 9, height: 6, rx: 1, fill: '#3a3030' }, G); });
-  const cuerpo = [[-52, -78], [10, -82], [46, -74], [56, -52], [48, -34], [-10, -30], [-50, -36], [-60, -58]];
-  s('path', { d: suaveD(cuerpo, true), fill: col }, G);
-  for (let k = 0; k < 5; k++) { const mx = -44 + k * 21 + R() * 10, my = -66 + (R() - .5) * 18, mr = 7 + R() * 7, pts = []; for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, rr = mr * (.6 + R() * .6); pts.push([mx + Math.cos(a) * rr * 1.3, my + Math.sin(a) * rr]); } s('path', { d: suaveD(pts, true), fill: man, opacity: .88 }, G); }
-  s('path', { d: suaveD([[-56, -50], [50, -46], [46, -34], [-8, -30], [-50, -36]], true), fill: '#000', opacity: .12 }, G);
-  s('path', { d: suaveD([[-30, -78], [20, -80], [10, -74], [-26, -72]], true), fill: '#fff', opacity: .35 }, G);
-  s('ellipse', { cx: 30, cy: -34, rx: 8, ry: 5, fill: '#e8a7a0' }, G);
-  s('path', { d: 'M0 0 q-6 18 -4 34', fill: 'none', stroke: tono(col, -.3), 'stroke-width': 3, 'stroke-linecap': 'round' }, cola); s('ellipse', { cx: -4, cy: 36, rx: 3, ry: 6, fill: man }, cola);
-  s('path', { d: suaveD([[0, -10], [18, -8], [28, 6], [26, 22], [14, 26], [4, 14], [-6, 0]], true), fill: col }, cab);
-  s('path', { d: suaveD([[14, 16], [27, 14], [27, 25], [15, 27]], true), fill: '#e8a7a0' }, cab); s('circle', { cx: 18, cy: 21, r: 1.2, fill: '#4a2a2a' }, cab); s('circle', { cx: 23, cy: 21, r: 1.2, fill: '#4a2a2a' }, cab);
-  s('circle', { cx: 15, cy: 2, r: 1.8, fill: '#1b1418' }, cab); s('path', { d: 'M4 -8 q-10 -8 -14 -4 q8 0 12 6', fill: tono(col, -.15) }, cab); s('path', { d: 'M8 -10 q2 -8 8 -9', fill: 'none', stroke: '#e9dcc0', 'stroke-width': 3, 'stroke-linecap': 'round' }, cab);
-  const ph = R() * 6;
-  return t => { T(cola, `translate(-58 -72) rotate(${f1(Math.sin(t * 2.1 + ph) * 12)})`); const b = Math.sin(t * .9 + ph); T(cab, `translate(52 -48) rotate(${f1(18 + b * 6)})`); };
+  const x = o.x ?? 500, y = o.y ?? 600, e = o.esc ?? 1, raza = RAZAS[o.raza] ? o.raza : 'holstein', Rz = RAZAS[raza], R = rng(o.semilla ?? 43), dir = o.dir ?? 1, cebu = raza === 'cebu';
+  const G = s('g', {}, g); T(G, `translate(${x} ${y}) scale(${dir * e} ${e})`);
+  const pielG = (k) => degradado(G, [[0, tono(Rz.piel, .14)], [.55, Rz.piel], [1, mixc(Rz.piel, Rz.sombra, k)]]);
+  s('ellipse', { cx: -4, cy: 1, rx: 74, ry: 6, fill: '#2a2018', opacity: .26 }, G);
+  // patas lejanas (más oscuras)
+  const pataD = (px) => polyD([[px - 8, -52], [px + 8, -52], [px + 5, -30], [px + 4, -9], [px + 5, -1], [px - 4, -1], [px - 3, -9], [px - 4, -30]]);
+  const traseraD = (px) => suaveD([[px - 14, -64], [px + 10, -60], [px + 6, -42], [px + 1, -30], [px + 3, -9], [px + 4, -1], [px - 5, -1], [px - 5, -9], [px - 9, -26], [px - 15, -40]], true);
+  const lejos = s('g', { opacity: 1 }, G);
+  s('path', { d: pataD(30), fill: mixc(Rz.piel, Rz.sombra, .8) }, lejos); s('path', { d: traseraD(-46), fill: mixc(Rz.piel, Rz.sombra, .8) }, lejos);
+  [30, -46].forEach(px => s('path', { d: polyD([[px - 4, -5], [px + 5, -5], [px + 6, 0], [px - 5, 0]]), fill: '#2c2524' }, lejos));
+  // cola
+  const cola = s('g', {}, G), colaP = s('path', { fill: 'none', stroke: Rz.sombra, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, cola), borla = s('ellipse', { rx: 3.2, ry: 7, fill: raza === 'holstein' ? '#f3efe8' : '#2c2524' }, cola);
+  // cuerpo
+  const dB = suaveD([[-70, -100], [-40, -103], [0, -101], [26, cebu ? -112 : -105], [44, cebu ? -110 : -104], [62, -84], [63, -62], [54, -48], [24, -46], [0, -40], [-24, -44], [-46, -52], [-64, -58], [-76, -74], [-77, -90]], true);
+  s('path', { d: dB, fill: pielG(.75) }, G);
+  if (cebu) { s('path', { d: suaveD([[10, -100], [20, -122], [34, -124], [44, -108], [40, -98]], true), fill: degradado(G, [[0, tono(Rz.piel, .16)], [1, Rz.piel]]) }, G); s('path', { d: 'M36 -120 Q44 -110 42 -100', fill: 'none', stroke: '#000', 'stroke-width': 4, opacity: .08 }, G); }
+  const cB = s('g', { 'clip-path': clipCon(G, dB) }, G);
+  if (Rz.mancha) manchasEn(cB, R, [-76, -104, 62, -50], 7, Rz.mancha);
+  s('path', { d: suaveD([[-78, -64], [-40, -52], [0, -46], [40, -50], [66, -60], [66, -36], [-80, -36]], true), fill: '#000', opacity: .16 }, cB);       // vientre en sombra
+  s('path', { d: 'M38 -98 Q52 -80 46 -54', fill: 'none', stroke: '#000', 'stroke-width': 7, opacity: .07 }, cB);                                     // borde de la paleta
+  s('path', { d: 'M-50 -98 Q-36 -78 -48 -56', fill: 'none', stroke: '#000', 'stroke-width': 9, opacity: .07 }, cB);                                  // anca y muslo
+  s('ellipse', { cx: -58, cy: -96, rx: 6, ry: 3, fill: '#fff', opacity: .3 }, cB); s('path', { d: 'M-66 -100 Q-10 -106 40 -103', fill: 'none', stroke: '#fff', 'stroke-width': 4, opacity: .25 }, cB);
+  const piel = s('path', { d: 'M8 -92 q6 -3 12 0', fill: 'none', stroke: '#000', 'stroke-width': 1, opacity: 0 }, G);                                  // temblor de piel
+  // ubre (o prepucio) y patas cercanas
+  if (raza !== 'criolla' || true) { s('path', { d: suaveD([[-44, -50], [-24, -48], [-22, -38], [-30, -33], [-42, -36]], true), fill: raza === 'holstein' ? '#efb3aa' : mixc(Rz.piel, '#e0a49b', .5) }, G);
+    [-38, -31, -26].forEach(px => s('path', { d: `M${px} -36 l.6 5`, stroke: '#d48f87', 'stroke-width': 2, 'stroke-linecap': 'round' }, G)); }
+  s('path', { d: pataD(42), fill: pielG(.55) }, G); s('path', { d: traseraD(-58), fill: pielG(.55) }, G);
+  if (Rz.mancha) { const cp = s('g', { 'clip-path': clipCon(G, traseraD(-58)) }, G); manchasEn(cp, R, [-72, -62, -46, -40], 2, Rz.mancha); }
+  [42, -58].forEach(px => { s('path', { d: polyD([[px - 4, -6], [px + 5, -6], [px + 6, 0], [px - 5, 0]]), fill: '#2c2524' }, G); s('path', { d: `M${px - 3} -12 q4 2 8 0`, fill: 'none', stroke: '#000', 'stroke-width': 1, opacity: .2 }, G); });
+  s('path', { d: 'M-60 -30 q-2 -3 0 -6', fill: 'none', stroke: '#000', 'stroke-width': 1.2, opacity: .25 }, G);                                     // corvejón
+  // cuello (pivote en la cruz) y cabeza (pivote en la nuca): al pastar el cuello baja y la cabeza queda casi vertical
+  const cue = s('g', {}, G), cab = s('g', {}, cue), oreja = s('g', {}, cab);
+  const dN = suaveD([[-26, -4], [0, -15], [26, -16], [58, -15], [63, -6], [56, 8], [30, cebu ? 28 : 20], [8, cebu ? 42 : 30], [-18, 24]], true);
+  s('path', { d: dN, fill: degradado(G, [[0, tono(Rz.piel, .12)], [1, mixc(Rz.piel, Rz.sombra, .55)]]) }, cue);
+  const cN = s('g', { 'clip-path': clipCon(G, dN) }, cue);
+  if (Rz.mancha) manchasEn(cN, R, [-10, -18, 40, 20], 2, Rz.mancha);
+  s('path', { d: 'M4 20 Q30 12 56 6', fill: 'none', stroke: '#000', 'stroke-width': 3, opacity: .08 }, cN);
+  if (cebu) for (let k = 0; k < 3; k++) s('path', { d: `M${8 + k * 8} ${24 + k * 2} q2 8 -1 14`, fill: 'none', stroke: '#000', 'stroke-width': 1, opacity: .08 }, cN);
+  T(cab, 'translate(60 -12)');
+  const dH = suaveD([[-6, -4], [6, -3], [28, 8], [37, 14], [40, 22], [32, 28], [14, 24], [0, 20], [-8, 8]], true);
+  s('path', { d: dH, fill: degradado(G, [[0, tono(Rz.piel, .14)], [1, mixc(Rz.piel, Rz.sombra, .45)]], { x1: 0, y1: 0, x2: .3, y2: 1 }) }, cab);
+  const cH = s('g', { 'clip-path': clipCon(G, dH) }, cab);
+  if (Rz.mancha) s('path', { d: suaveD([[-2, -4], [24, 6], [27, 19], [10, 23], [-4, 16]], true), fill: Rz.mancha }, cH);
+  if (raza === 'criolla') s('path', { d: suaveD([[22, 8], [40, 18], [38, 28], [24, 24]], true), fill: '#6d4022' }, cH);
+  s('path', { d: 'M6 18 Q18 22 30 20', fill: 'none', stroke: '#000', 'stroke-width': 2, opacity: .1 }, cH);
+  s('path', { d: suaveD([[30, 13], [38, 16], [40, 23], [33, 28], [28, 21]], true), fill: Rz.morro }, cab);
+  s('ellipse', { cx: 36.5, cy: 19.5, rx: 1.6, ry: 1, fill: '#1a1414', transform: 'rotate(30 36.5 19.5)' }, cab); s('path', { d: 'M31 27 q4 .5 7 -3', fill: 'none', stroke: '#1a1414', 'stroke-width': .8, opacity: .6 }, cab);
+  s('path', { d: 'M33 14 q3 1.5 5 5', fill: 'none', stroke: '#fff', 'stroke-width': .8, opacity: .5 }, cab);
+  s('ellipse', { cx: 12, cy: 8, rx: 3, ry: 2.4, fill: '#1c1616' }, cab); s('circle', { cx: 13, cy: 7.3, r: .8, fill: '#fff', opacity: .8 }, cab);
+  s('path', { d: 'M8 5 q4 -2.5 8 0', fill: 'none', stroke: '#000', 'stroke-width': .9, opacity: .35 }, cab);
+  s('path', { d: cebu ? 'M2 -2 q3 -6 7 -7' : 'M1 -2 q1 -9 9 -12', fill: 'none', stroke: Rz.cuerno, 'stroke-width': cebu ? 3 : 3.4, 'stroke-linecap': 'round' }, cab);
+  s('path', { d: cebu ? 'M8 -8 l1.5 -1' : 'M9 -13 l1.5 -1', stroke: '#6b5a48', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, cab);
+  if (cebu) s('path', { d: suaveD([[0, 0], [8, 6], [13, 17], [7, 21], [1, 10]], true), fill: mixc(Rz.piel, Rz.sombra, .4) }, oreja);
+  else s('path', { d: suaveD([[0, 0], [-6, -5], [-15, -5], [-13, 1], [-4, 3]], true), fill: Rz.mancha ?? mixc(Rz.piel, Rz.sombra, .3) }, oreja);
+  s('path', { d: cebu ? 'M3 3 q5 6 8 13' : 'M-3 -1 q-5 -2 -9 -1', fill: 'none', stroke: '#e6a59c', 'stroke-width': 1.6, opacity: .7 }, oreja);
+  const ph = R() * 10, R2 = rng((o.semilla ?? 43) + 7), modo = o.cabeza ?? 'auto';
+  return t => {
+    const u = (t + ph) % 14, arriba = modo === 'alerta' ? 1 : modo === 'pastar' ? 0 : u < 8.6 ? 0 : u < 9.6 ? smooth(u - 8.6) : u < 12.6 ? 1 : 1 - smooth(u - 12.6);
+    const mord = (1 - arriba) * Math.max(0, Math.sin(t * 5.2 + ph)) * 4, rum = arriba * Math.sin(t * 8) * 1.2;
+    T(cue, `translate(${cebu ? 40 : 44} -86) rotate(${f1(lerp(64, -12, arriba) + mord * .4)})`); T(cab, `translate(60 -12) rotate(${f1(lerp(32, 40, arriba) + mord + rum * .4)})`);
+    const fl = (t + ph * .7) % 3.4 < .25 ? Math.sin(((t + ph * .7) % 3.4) / .25 * Math.PI) * 30 : 0;
+    T(oreja, `translate(${cebu ? 0 : -2} ${cebu ? 6 : 4}) rotate(${f1(-fl * (cebu ? .5 : 1))})`);
+    const sw = Math.sin(t * 1.7 + ph) * .5 + ((t + ph) % 5 < .6 ? Math.sin(((t + ph) % 5) / .6 * Math.PI) * 1.3 : 0);
+    const bx = -76 + sw * 10, by = -30, cx2 = -80 + sw * 4;
+    colaP.setAttribute('d', `M-72 -98 Q${f1(cx2)} -66 ${f1(bx)} ${by}`); T(borla, `translate(${f1(bx)} ${by + 6}) rotate(${f1(-sw * 14)})`);
+    const tq = (t + ph) % 7; piel.setAttribute('opacity', tq > 4 && tq < 4.3 ? f1(.18 * Math.abs(Math.sin(tq * 60))) : 0);
+  };
 }
 
 /* mariposas(g, {n, zona, color, semilla}) → upd(t) · vuelo errático con aleteo (alas que se cierran por escorzo) */

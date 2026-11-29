@@ -36,7 +36,9 @@ Todo sigue siendo vector + código (SVG), determinista y en función de `t`.
 | `cultivoMora` | plantación en espaldera: cañas con espinas, hojas densas, racimos verdes, rojos y vino |
 | `casa` | casa campesina de bahareque con zócalo, teja en hileras, canecillos y materas |
 | `observatorio` | cúpula que se abre (`upd(t, abierto)`) |
-| `gallina`, `vaca`, `mariposas`, `aves` (`bandada` o `condor`) | vida de fondo |
+| `vaca` (`raza`: `cebu`, `holstein`, `criolla`; `cabeza`: `pastar`, `alerta`, `auto`) | anatomía real: corvejón, ubre, papada, giba del cebú; pasta con la cabeza vertical, rumia, espanta moscas con cola y orejas |
+| `gallina` (`color`: `roja`, `blanca`, `negra`, `pinta`; `camina`) | plumaje por hileras, esclavina, cresta y barbillas, tarsos escamosos; picotea, escarba, sacude la cabeza y camina |
+| `mariposas`, `aves` (`bandada` o `condor`) | vida de fondo |
 | `lluvia` | gotas con salpicadura en el suelo |
 | `laboratorio` | sala completa: muro, LED, ventana con persianas, piso en perspectiva, tabla periódica, tablero, estantería de reactivos, campana extractora, mesón de resina, poceta, balanza analítica, agitador magnético, bureta, gradilla, microscopio y monitor |
 | `vaso`, `erlenmeyer`, `aforado` | vidriería suelta con líquido, menisco y graduaciones |
