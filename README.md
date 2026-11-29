@@ -23,6 +23,7 @@ bash motor/final.sh videos/01 audio01.mp3 salida/01-tema.mp4  # mezcla, MP4 y re
 |---|---|
 | `motor/` | `engine.js` (núcleo + ayudantes), `style.css`, scripts de transcripción (`ts.py`), alineación (`align.py`), datos (`mkdata.py`), render (`render.py`, `rend.sh`), mezcla (`mix.py`), cierre (`final.sh`), hoja de contacto (`sheet.py`) |
 | `plantilla/` | `index.html` y `video.js` vacío con la estructura |
+| `ejemplos/causalidad/` | Banco de pruebas de `motor/fisica.js`: la misma escena de Atacama con el motor actual (arriba) y con la capa de causalidad (abajo), 14 s. Se abre y se renderiza como cualquier video (`rend.sh`, `final.sh`) |
 | `ejemplos/reto2/` | Los 10 videos del Reto AlexRMate N.° 2 (28-nov-2026), probados: termómetro y día-noche, carrera que ordena datos, pilas de paquetes, prisma isométrico, tabla con cocientes, bloques de 10 %, plano cartesiano + piso isométrico, triángulo rectángulo y faro, barras que se nivelan (promedio), gráfica por tramos con globo |
 | `videos/` | Trabajo de cada lote (no se sube: frames, audios y MP4 están en `.gitignore`) |
 
@@ -32,6 +33,21 @@ bash motor/final.sh videos/01 audio01.mp3 salida/01-tema.mp4  # mezcla, MP4 y re
 - Zona de arriba: `strip(Z, html, x, y, tamaño, clase)` + `pc(el, entra, sale)`, `chip(Z, 'PASO 1 · …', a, b, color)`, `buildOptions({...})`, `razones(Z, [[texto, a, b]])`, `counter(...)`, `ring(...)`, `miniGrid(...)`.
 - Película: `makePerson`, `walker`, `makeInforme`, `makeBurbuja`, `makeDuda`, `makeConfeti`.
 - Armado: `boot(VIDEO)`, `buildStage(fondoCss)`, `pauseCard(ST, tP0, tP1)`, `finish({EN, tOut, tema, portada})`.
+
+## Capa de causalidad (`motor/fisica.js`, desde el 29-nov-2026)
+
+Se carga después de `engine.js` (la plantilla ya la incluye) y no cambia nada de lo anterior: los videos viejos siguen igual. La idea: en `video.js` se escriben **causas**; el motor calcula la **reacción** y la **consecuencia**.
+
+- **Todo se hornea al cargar** (120 pasos por segundo) y `seek(t)` solo lee: sigue siendo función de t, sirve con los 2 procesos de `rend.sh` y con `congelar()`. Nada de `Math.random`.
+- `crearMundo({dur, suelo, viento})` → `cuerpo({forma:'circulo'|'caja'|'hoja', …, fijo})`, `empujar`, `sujetar(b, t0, t1, fn)`, `patada(actor, b)`, `hornear()`. Después: `b.en(t)`, `b.vibra(t)` (cuerpo fijo golpeado), `M.choque(tipo, a, b)`, `M.suceso('arranque', hoja)`, `M.reposo(b)`, `M.sacudida(t)`. La hoja se suelta sola cuando el viento supera su `agarre`.
+- `crearActor(parent, aspecto, {x, sc, cara, suelo})` envuelve `makePerson`: `caminar(t0, x1, {correr})` devuelve el tiempo de llegada (velocidad natural de paso: se comprime cuándo llega, no cómo camina), `voltear`, `pose` (las manos y el agacharse se mezclan, sin saltos), `animo`, `mirar` (número, punto o función que sigue un objeto), `reaccionar(tCausa, {…})` (llega ~0,2 s después), `tropezar`, `respingo`, `empujon`, `cargar`, `hornear()`, `upd(t)`. Da `mano(t)`, `pie(t)`, `punto(t, x, y, cabeza)`, `cuello(t)` y `pisadas`.
+- `crearCadena(parent, {ancla, n, largo, viento, …})`: cola de caballo, bufanda, cuerdas (Verlet). `crearActor` oculta la cola y la punta de bufanda de `makePerson` para reemplazarlas.
+- `crearPolvo(parent, {suelo})` (`emitir`, `montar`, `upd`), `crearHuellas(parent, {borrado: exposicionViento(dur, viento)})`, `sonarChoques(M)` (golpe, papel y roce en el instante exacto).
+- **Flujo en dos pasadas**: causas → `hornear()` del actor y del mundo → se leen los choques y sucesos → se agregan las reacciones → se hornea otra vez. Ver `ejemplos/causalidad/video.js`.
+
+Corrige de paso dos defectos del `walker` actual (medido en el banco): el pie apoyado patinaba ~19 px/s cuando `sc ≠ 1` (ahora 0,5 px/s) y los pies saltaban a la pose quieta al llegar (ahora cada tramo termina con los dos pies apoyados).
+
+Límites: el paso de `makePerson` mide 26 px fijos, así que correr se ve como un paso rápido; agacharse hasta el suelo usa `crouch` ≈ 2,7.
 
 ## Reglas que el motor ya cumple
 1080×1920, 30 fps; portada 5 s sin encabezado ni subtítulos (tiras: SABER 11, MATEMÁTICAS, tema, historieta, gancho, PREGUNTA NN); español en una línea en y 961 y en inglés a 60 px del borde; últimos segundos con «Sigue el enlace para adquirir material de estudio Saber 11 de Matemáticas»; textura de papel de lija; solo el MP4 con audio.
