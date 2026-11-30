@@ -1,0 +1,42 @@
+@font-face{font-family:Poppins;font-weight:500;src:url(Poppins-Medium.ttf)}
+@font-face{font-family:Poppins;font-weight:700;src:url(Poppins-Bold.ttf)}
+@font-face{font-family:Poppins;font-weight:400;src:url(Poppins-Regular.ttf)}
+@font-face{font-family:ArialX;font-weight:700;src:url(LiberationSans-Bold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#fff}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;font-family:Poppins;font-weight:700;color:var(--ink)}
+.abs{position:absolute}
+#bg{position:absolute;inset:0}
+#lija{position:absolute;inset:0;background:url(lija.png);mix-blend-mode:multiply;opacity:.55;pointer-events:none;z-index:40}
+/* tiras de papel */
+.strip{position:absolute;display:inline-block;white-space:nowrap;padding:.12em .42em;border-radius:10px;line-height:1.18;
+  background:var(--cream);color:var(--ink);transform-origin:50% 50%;will-change:transform}
+.fr{filter:drop-shadow(7px 10px 7px rgba(var(--shadow),.30))}
+.frs{filter:drop-shadow(4px 6px 4px rgba(var(--shadow),.26))}
+.gold{background:#e8ad2e;color:#1f2a44}
+.teal{background:var(--data);color:#fff8ec}
+.red{background:#c94336;color:#fff8ec}
+.ink{background:var(--ink);color:#fbf3e3}
+.ctr{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center}
+/* zona de la película */
+#movieW{position:absolute;left:30px;top:1000px;width:1020px;height:730px;border-radius:26px;overflow:hidden;
+  border:5px solid var(--ink);box-shadow:8px 12px 16px rgba(var(--shadow),.28);z-index:10}
+#movie{position:absolute;left:0;top:0;width:1010px;height:720px}
+/* encabezado */
+#hdr{position:absolute;left:0;right:0;top:0;height:110px;z-index:60;opacity:0}
+#hdrT{position:absolute;left:0;right:0;top:22px;text-align:center}
+#hdrT span{display:inline-block;font:700 46px/1 ArialX;color:#fff}
+#hdrA{position:absolute;right:40px;top:72px;font:700 30px/1 ArialX;color:#fff}
+/* subtítulos */
+#esW{position:absolute;left:0;right:0;top:961px;height:0;z-index:55}
+.eblk{position:absolute;left:30px;right:30px;top:-27px;height:54px;display:flex;justify-content:center;align-items:center}
+.es{height:54px;background:rgba(var(--inkrgb),.94);border-radius:27px;padding:4px 30px;white-space:nowrap;display:flex;align-items:center}
+.es span.in{display:inline-block;font:700 38px/46px Poppins;color:#fbf3e3}
+.es i{font-style:normal;display:inline-block;margin:0 .09em}
+#enW{position:absolute;left:0;right:0;bottom:60px;height:0;z-index:55}
+.sblk{position:absolute;left:25px;right:25px;bottom:0;display:flex;flex-direction:column;align-items:center}
+.sblk div{font:700 49px/1.03 ArialX;color:#fff;text-align:center;max-width:1030px;text-wrap:balance}
+/* portada */
+#cover{position:absolute;inset:0;z-index:70}
+/* pausa */
+.chip{position:absolute;font:700 30px/1 Poppins;padding:12px 26px;border-radius:30px;white-space:nowrap}

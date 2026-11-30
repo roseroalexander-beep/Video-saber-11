@@ -1,0 +1,12 @@
+videos/
+salida/
+motor/*.ttf
+motor/lija.png
+__pycache__/
+*.mp4
+*.wav
+*.mp3
+ejemplos/*/frames/
+ejemplos/*/shots/
+ejemplos/*/sfx.json
+ejemplos/*/*.log
