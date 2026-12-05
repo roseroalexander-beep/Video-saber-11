@@ -19,8 +19,14 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#fff}
 .ink{background:var(--ink);color:#fbf3e3}
 .ctr{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center}
 /* zona de la película */
-#movieW{position:absolute;left:30px;top:1000px;width:1020px;height:730px;border-radius:26px;overflow:hidden;
-  border:5px solid var(--ink);box-shadow:8px 12px 16px rgba(var(--shadow),.28);z-index:10}
+/* v3 (dic-2026, pedido de Alex): la película ya no lleva marco; se funde con la zona de arriba y con el fondo.
+   La película ocupa el mismo sitio (35, 1005, 1010×720); sus bordes se desvanecen: 110 px arriba, 60 px abajo, 36 px a los lados.
+   Para volver al recuadro de antes (videos viejos): agregar la clase «marco» a #movieW. */
+#movieW{position:absolute;left:35px;top:1005px;width:1010px;height:720px;overflow:hidden;z-index:10;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 110px,#000 calc(100% - 60px),transparent 100%),linear-gradient(to right,transparent 0,#000 36px,#000 calc(100% - 36px),transparent 100%);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+#movieW.marco{left:30px;top:1000px;width:1020px;height:730px;border-radius:26px;border:5px solid var(--ink);box-shadow:8px 12px 16px rgba(var(--shadow),.28);
+  -webkit-mask-image:none}
 #movie{position:absolute;left:0;top:0;width:1010px;height:720px}
 /* encabezado */
 #hdr{position:absolute;left:0;right:0;top:0;height:110px;z-index:60;opacity:0}
