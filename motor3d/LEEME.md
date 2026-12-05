@@ -8,7 +8,31 @@ bash motor/setup.sh        # fuentes, textura y Whisper
 bash motor3d/setup3d.sh    # three + esbuild → motor3d/p3d.js; modelo con movimientos → motor3d/modelos/xbot.js
 bash motor/nuevo.sh NN guiones/NN.txt audios/NN.mp3 3d   # copia plantilla/index3d.html y plantilla/video3d.js
 ```
-Render y cierre iguales: `bash motor/rend.sh videos/NN` y `bash motor/final.sh videos/NN audio.mp3 salida/NN.mp4`. `render.py` ya abre Chrome con WebGL por software (≈ 0,35 s por cuadro con 2 procesos: un video de 2:30 en unos 15 min).
+Render y cierre iguales: `bash motor/rend.sh videos/NN` y `bash motor/final.sh videos/NN audio.mp3 salida/NN.mp4`. `render.py` ya abre Chrome con WebGL por software (≈ 0,35 s por cuadro con 2 procesos en dibujo animado; ≈ 0,57 s en modo cine).
+
+## Estilo Grafito Cinemático según el momento del día (dic-2026)
+El cielo no es siempre oscuro: la película y la zona de arriba se adaptan al lugar y a la hora de la historia.
+```js
+const ATM = 'atardecer';                          // mediodia · nublado · atardecer · noche (lo decide el guion de rodaje)
+const ZA = P3D.zona(ATM);                         // fondo de arriba + colores de las tiras legibles sobre ese fondo
+const VIDEO = { dur: …, css: ZA.css };
+const { BG, Z, MV } = buildStage(ZA.fondo); P3D.decorarZona(BG, ATM);
+const P = P3D.crearPelicula(document.getElementById('movieW'), { atm: ATM });   // materiales físicos, sombras, bloom y grado
+CUSTOM.push(P3D.pinceladas(ST, { desde: 5, hasta: tCierre - .3 }));            // arcos de pincel en las 4 esquinas
+// en cada cuadro: … P.enfocarSol(x, z); P.render(t);   (con t: nubes, rayos, polvo y grano se mueven)
+```
+| Atmósfera | Película | Zona de arriba |
+|---|---|---|
+| `mediodia` | cielo azul, sol alto y blanco, nubes blancas, faroles apagados, calle seca | cielo claro azul → marfil |
+| `nublado` | gris con **color selectivo** (solo rojos, naranjas y dorados conservan el color), niebla, calle mojada | gris claro; acento naranja |
+| `atardecer` | cielo dorado, sol bajo con rayos, contraluz, sombras largas, faroles y ventanas que se encienden | crepúsculo: azul arriba → ámbar abajo, vetas de nube |
+| `noche` | estrellas, luna, ventanas y faroles encendidos, calle mojada que refleja | azul noche con estrellas |
+
+Lo lejano (cordilleras en capas con perspectiva aérea, sol o luna, nubes, niebla de valle, estrellas) sigue a la cámara: se ve hacia el fondo y hacia los dos lados de la calle.
+Con `{ atm }` el kit cambia solo: muros con estuco, techos de teja, empedrado (mojado si la atmósfera lo pide), aviso y letrero con brillo, faroles con luz real, ventanas encendidas al atardecer y de noche, persiana metálica.
+Atmósfera propia: `{ atm: { base: 'atardecer', faroles: 0, grado: { sat: 1.2 } } }` (ver `ATM` en `cine3d.js`).
+Pinceladas: solo arcos curvos en las esquinas (rojo, dorado, cian), fuera del encabezado y del inglés. **No** franjas diagonales arriba y abajo: a Alex no le gustan.
+Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en unos 21 min).
 
 ## Patrón de video.js (ejemplo completo: `ejemplos/pelicula-3d`)
 1. `MV.style.display = 'none'`: la película 3D reemplaza al SVG.
@@ -28,7 +52,8 @@ Render y cierre iguales: `bash motor/rend.sh videos/NN` y `bash motor/final.sh v
 ## API (window.P3D)
 | Función | Para qué |
 |---|---|
-| `crearPelicula(cont, {cielo, niebla, sol, solI, dirSol, fov})` | Lienzo 1010×720 con cielo en degradado, niebla, luz de cielo y sol con sombras. Devuelve `P` con `M(geo, color, x, y, z)`, `plano(A, B, u)`, `enMano(t)`, `enfocarSol(x, z)`, `render()` y `foto(fn)` |
+| `crearPelicula(cont, {atm, fov})` | Con `atm`: estilo Grafito Cinemático del momento del día (ver arriba). Sin `atm` (dibujo animado de antes): `{cielo, niebla, sol, solI, dirSol, fov}`. Devuelve `P` con `M(geo, color, x, y, z)`, `plano(A, B, u)`, `enMano(t)`, `enfocarSol(x, z)`, `render(t)` y `foto(fn)` (si `fn` devuelve t, la foto usa ese instante) |
+| `zona(atm)` · `decorarZona(BG, atm)` · `pinceladas(ST, {desde, hasta})` | Zona de arriba del mismo momento del día: `{fondo, css}` para `buildStage` y `VIDEO.css`; textura de grafito (estrellas de noche, vetas de nube al atardecer); arcos de pincel en las esquinas |
 | `reparto(def, P)` | Personajes con pelo, piel y ropa fijos. Opciones de cada uno: `piel` (clara, media, triguena, morena, oscura) · `pelo` (negro, castano, castanoClaro, rubio) · `peinado` (corto, largo, cola, rizado) · `cuerpo` (h, m) · `camisa`, `pantalon`, `zapatos` · `mangaLarga`, `delantal`, `chaleco`, `bolso`, `barba`, `gafas`, `gorra`, `escala` |
 | `per.tramos = [[mov, t0, t1, fundido, velocidad], …]` | Movimientos grabados: `walk`, `run`, `idle`, `agree` (asentir), `headShake` (negar), `sad_pose`, `sneak_pose` |
 | `per.habla = [[t0, t1]]` · `per.gestos = [[t0, t1, 'sorpresa'\|'enojo'\|'preocupacion']]` | Boca que habla y cejas |
@@ -40,6 +65,11 @@ Render y cierre iguales: `bash motor/rend.sh videos/NN` y `bash motor/final.sh v
 Sonidos nuevos en `mix.py`: `paso`, `carrera`, `metal` (persiana), `campana` (llegada), `tac` (reloj).
 
 ## Trampas ya encontradas
+- Modo cine: una cara de reloj o pantalla con `MeshBasicMaterial` brilla por encima del umbral del bloom y sale como un disco blanco. En cine va iluminada (`toonNuevo({ map })`).
+- Modo cine: el sol bajo se refleja en una calle mojada y deslumbra la mitad del cuadro en los contraluces. Al atardecer y al mediodía la calle va seca (`humedo: false`).
+- Una etiqueta que ya está arriba (el dato de la matemática) no se repite abajo en un primer plano: solo cuando el personaje la vive (la carrera).
+- Un alejamiento continuo desde un detalle (el reloj) hasta el local deja el aviso cortado por el borde a mitad del movimiento. Mejor: primer plano del detalle y corte al plano general.
+- Las motas de polvo que pasan junto a la cámara se ven como globos de luz: `cine3d` las aparta del lente.
 - El contorno de los personajes usa un material compartido con `BackSide`. Si se le cambia el lado, todo el personaje sale negro. Para piezas de doble cara se usa `toonNuevo({..., side: DoubleSide})`.
 - Dos superficies a la misma profundidad parpadean (z-fighting). Por ejemplo, el aviso va 0,18 m delante de la persiana.
 - La tapa de un cilindro gira la textura. Para relojes y pantallas se usa un plano o un círculo con UV normales.

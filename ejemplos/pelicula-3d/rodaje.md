@@ -4,6 +4,8 @@
 
 **Reloj visible:** el reloj de pared de la tienda (5:55 → 6:00) y la cortina metálica que Julián empieza a bajar.
 
+**Atmósfera:** `atardecer` (son las 5:55 p. m.): cielo dorado, sol bajo con rayos detrás de Mariana (contraluz y sombras largas hacia la cámara), faroles y ventanas que empiezan a encenderse, calle seca. La zona de arriba toma el cielo de crepúsculo (azul arriba → ámbar abajo) y las tiras de papel crema.
+
 ## Reparto (fijo en todos los planos)
 | Personaje | Edad | Oficio | Piel | Pelo | Ropa |
 |---|---|---|---|---|---|
