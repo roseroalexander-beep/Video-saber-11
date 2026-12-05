@@ -7,15 +7,20 @@
      2. dentro: crearPelicula(#movieW) → escenario con el kit → reparto(def, P) → tramos de cada personaje
         → trayecto() con las velocidades medidas → planos de cámara → sfx de pasos
      3. CUSTOM.push(t => peli(t)) para dibujar cada cuadro
+   Estilo Grafito Cinemático según el momento del día (dic-2026): la historia pasa a las 5:55 p. m. → atmósfera «atardecer».
+   La misma atmósfera manda en la película (cielo, sol, faroles, grado) y en la zona de arriba (fondo y colores de las tiras).
    ===================================================================== */
-const VIDEO = { dur: 29.0, css: { '--ink': '#14213D', '--inkrgb': '20,33,61', '--shadow': '20,33,61', '--cream': '#fff6e5', '--data': '#2a7fb8', '--hi': '#FCA311' } };
+const ATM = 'atardecer';                             // mediodia · nublado · atardecer · noche (según el lugar y la hora de la historia)
+const ZA = P3D.zona(ATM);
+const VIDEO = { dur: 29.0, css: ZA.css };
 const EN = ['Mariana has 1,200 meters to reach the store.', 'The store closes in 5 minutes: 300 seconds.', "Walking won't do it: she needs 4 m/s.", 'She runs! Four meters every second.',
   'Which topic do you want solved? Write it in the comments.', 'Follow AlexRMate.', 'Follow the link to get Saber 11 Math study material.'];
 const T0 = 5;                                        // la película empieza después de la portada
 const { clamp: cl, lerp: lp, ease } = P3D;
 
 boot(VIDEO);
-const { Z, MV } = buildStage('linear-gradient(180deg,#DCEEFB 0%,#e6f0f2 50%,#f6ecdc 75%,#FFF6E5 100%)');
+const { BG, Z, MV } = buildStage(ZA.fondo);          // el fondo de arriba continúa el cielo de la película
+P3D.decorarZona(BG, ATM);                            // trazos de grafito (+ estrellas de noche, vetas de nube al atardecer)
 MV.style.display = 'none';                           // la película 3D reemplaza al SVG de la película
 window.ESPERAR = window.ESPERAR || [];
 let peli = null, fotoPortada = null;
@@ -23,7 +28,7 @@ let peli = null, fotoPortada = null;
 /* ------------------------------ película 3D ------------------------------ */
 const armado = (async () => {
   await P3D.fuentes();                               // los letreros se dibujan con Poppins: esperar la fuente
-  const P = P3D.crearPelicula(document.getElementById('movieW'), { cielo: ['#e9f2f4', '#d7eaf5', '#fbe6c8', '#f7d9b0'], niebla: ['#f3e3cb', 30, 95] });
+  const P = P3D.crearPelicula(document.getElementById('movieW'), { atm: ATM });
   // escenario: pueblo, tienda con reloj y persiana, letrero del dato, montañas
   P3D.suelo(P); P3D.calle(P, { z: .1 }); P3D.filaCasas(P, { desde: -30, hasta: 15 });
   const TX = 19.4, tie = P3D.tienda(P, { x: TX, avisoTexto: 'TIENDA DON JULIÁN' });
@@ -57,7 +62,9 @@ const armado = (async () => {
   function camara(t) {
     const x = ruta.x(t);
     if (t < 3.5) { const u = t / 3.5; P.plano({ pos: [x + 3.2 - u * .6, 1.75, 8.6], mira: [x + 2.8 - u * .5, 1.15, -1], fov: 34 }, { pos: [x + 3.2 - u * .6, 1.75, 8.6], mira: [x + 2.8 - u * .5, 1.15, -1] }, 0); return x; }
-    if (t < 7) { P.plano({ pos: [TX + 2.6, 1.95, TZ + 4.9], mira: [TX + 2.55, 1.95, TZ + 2.1], fov: 24 }, { pos: [TX + 1.0, 1.9, TZ + 11.5], mira: [TX + .6, 1.65, TZ + 2.2], fov: 40 }, ease((t - 3.5) / 3.5)); return TX; }
+    // primer plano del reloj y corte al plano general de la tienda: en un alejamiento continuo el aviso quedaba cortado por el borde
+    if (t < 5) { P.plano({ pos: [TX + 2.6, 1.95, TZ + 4.9], mira: [TX + 2.55, 1.95, TZ + 2.1], fov: 24 }, { pos: [TX + 2.6, 1.95, TZ + 4.9], mira: [TX + 2.55, 1.95, TZ + 2.1], fov: 21 }, ease((t - 3.5) / 1.5)); return TX; }
+    if (t < 7) { P.plano({ pos: [TX + .2, 1.95, TZ + 12.6], mira: [TX + .4, 1.8, TZ + 2.2], fov: 38 }, { pos: [TX + .6, 1.85, TZ + 11.2], mira: [TX + .4, 1.8, TZ + 2.2], fov: 35 }, ease((t - 5) / 2)); return TX; }
     if (t < 10.5) { const u = ease((t - 7) / 3.5), th = lp(Math.PI * .86, Math.PI * .1, u), Rr = lp(1.8, 2.1, u), k = ease(cl((u - .04) / .2));
       P.cam.fov = 30; P.cam.updateProjectionMatrix(); P.cam.position.set(x + Rr * Math.cos(th), lp(1.75, 1.55, u), .3 + Rr * Math.sin(th)); P.cam.lookAt(lp(x + 5, x, k), lp(1.3, 1.42, k), lp(-.3, .3, k)); return x; }
     const u = cl((t - 10.5) / 4.5), e = ease(cl((t - 13.4) / 1.6));
@@ -68,11 +75,12 @@ const armado = (async () => {
     dibujaReloj(55 + 5 * cl((t - 3.5) / 11.4), (300 * cl((t - 3.5) / 11.4)) % 60, 5);
     tie.persiana(.5 * ease((t - 4.2) / 3.2) - .24 * ease((t - 13.9) / .8));
     if (t < 10.5) { tag.position.set(ruta.x(t) + .05, 1.22 + .03 * Math.sin(t * 6), -.2); tag.scale.set(.6, .23, 1); } else { tag.position.set(ruta.x(t), 2.2 + .06 * Math.sin(t * 6), .3); tag.scale.set(1.15, .45, 1); }
-    tag.material.opacity = cl((t - 9.5) / .4) * (1 - cl((t - 14.3) / .4)); tag.visible = t > 9.5 && t < 14.7;
+    tag.material.opacity = cl((t - 10.6) / .35) * (1 - cl((t - 13.2) / .35)); tag.visible = t > 10.6 && t < 13.6;   // solo en la carrera (arriba ya está el dato)
     polvo(t); aves(t);
-    const cx = camara(t); P.enMano(t); P.enfocarSol(cx, -1); P.render();
+    const cx = camara(t); P.enMano(t); P.enfocarSol(cx, -1); P.render(t);
+    return t;
   };
-  fotoPortada = P.foto(() => { dibujar(12.2); });   // la portada usa un momento de acción: la carrera
+  fotoPortada = P.foto(() => dibujar(12.2));          // la portada usa un momento de acción: la carrera
   peli = t => dibujar(cl(t - T0, 0, 24));
   window.VEL = t => ruta.v(cl(t - T0, 0, 24));
 })();
@@ -81,7 +89,8 @@ CUSTOM.push(t => { if (peli) peli(t); });
 
 /* ------------------------------ zona de arriba ------------------------------ */
 const tt = x => T0 + x, fin = SENTS[4].t0 - .3;     // todo lo de arriba sale antes del cierre
-pc(strip(Z, 'v = <span style="color:#2a7fb8">d</span> ÷ <span style="color:#2a7fb8">t</span>', 540, 150, 104, ''), tt(.3), fin);
+CUSTOM.push(P3D.pinceladas(ST, { desde: T0, hasta: fin }));   // arcos de pincel en las 4 esquinas (después de la portada, antes del cierre)
+pc(strip(Z, 'v = <span style="color:var(--data)">d</span> ÷ <span style="color:var(--data)">t</span>', 540, 150, 104, ''), tt(.3), fin);
 const sd = strip(Z, 'd = <b id="cd">0</b> m', 300, 320, 62, 'teal'); pc(sd, tt(1.5), fin); counter(document.getElementById('cd'), tt(1.6), 1.3, 0, 1200, v => num(Math.round(v)));
 const st = strip(Z, 't = <b id="ct">0</b> s', 780, 320, 62, 'teal'); pc(st, tt(3.9), fin); counter(document.getElementById('ct'), tt(4.0), 2.6, 0, 300);
 pc(strip(Z, 'Caminando: 1,4 m/s × 300 s = 420 m &lt; 1.200 m ✗', 540, 450, 40, 'red'), tt(7.2), fin);
