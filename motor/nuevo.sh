@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prepara la carpeta de un video: transcribe, alinea y copia la plantilla.
-# Uso: bash motor/nuevo.sh NN guion.txt audio.mp3   (desde la raíz del repo)
+# Uso: bash motor/nuevo.sh NN guion.txt audio.mp3 [3d]   (desde la raíz del repo; «3d» = película 3D)
 set -e
 M="$(cd "$(dirname "$0")" && pwd)"; R="$(dirname "$M")"
 NN=$1; G=$2; AU=$3; D="$R/videos/$NN"
@@ -8,6 +8,9 @@ mkdir -p "$D"
 python3 -I "$M/ts.py" "$AU" "$D/ts.json"
 python3 -I "$M/align.py" "$G" "$D/ts.json" "$AU" "$D/al.json"
 python3 -I "$M/mkdata.py" "$D"
-cp "$R/plantilla/index.html" "$D/"
-[ -f "$D/video.js" ] || cp "$R/plantilla/video.js" "$D/"
+if [ "$4" = "3d" ]; then   # película 3D (motor3d): bash motor3d/setup3d.sh una vez por chat
+  cp "$R/plantilla/index3d.html" "$D/index.html"; [ -f "$D/video.js" ] || cp "$R/plantilla/video3d.js" "$D/video.js"
+else
+  cp "$R/plantilla/index.html" "$D/"; [ -f "$D/video.js" ] || cp "$R/plantilla/video.js" "$D/"
+fi
 echo "Listo: $D (edita video.js)"

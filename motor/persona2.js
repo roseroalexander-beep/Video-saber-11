@@ -41,7 +41,33 @@ const P2 = {
     h: { hom: 28, pecho: 27, cint: 22.5, ruedo: 25.5, cad: 10.5, frente: 11, espalda: 9, pierna: 23, brazo: 17.5 },
     m: { hom: 23.5, pecho: 23.5, cint: 18.5, ruedo: 25, cad: 11, frente: 11, espalda: 8, pierna: 21.5, brazo: 15.5 },
   },
+  // v3 (dic-2026, pedido de Alex): todos los personajes llevan pelo negro, castaño o rubio, y el mismo en todos los planos
+  PEINADOS: ['corto', 'cola', 'largo', 'rizado'],
+  PELO: { negro: '#1c1412', castano: '#4a2c20', castanoClaro: '#7a4a2c', rubio: '#d2a65a' },
+  PIEL: { clara: '#f0c9a8', media: '#d9a47e', triguena: '#c48a62', morena: '#a06a48', oscura: '#74472f' },
 };
+/* reparto(def): el reparto fijo de un video. Cada personaje se define UNA sola vez y todos los planos
+   (general, medio, primer plano, portada) lo usan: así el pelo y la piel no cambian de un plano a otro.
+   def = { nombre: { skin: 'morena' | '#hex', hair: 'negro' | 'castano' | 'castanoClaro' | 'rubio' | '#hex', peinado, … } } */
+function reparto(def) {
+  const R = {};
+  Object.keys(def).forEach((k, i) => {
+    const a = Object.assign({}, def[k]);
+    if (!a.hair) throw new Error(`reparto: «${k}» no tiene color de pelo (negro, castano, castanoClaro o rubio)`);
+    if (!a.skin) throw new Error(`reparto: «${k}» no tiene tono de piel (clara, media, triguena, morena u oscura)`);
+    a.hair = P2.PELO[a.hair] || a.hair; a.skin = P2.PIEL[a.skin] || a.skin;
+    a.peinado = a.peinado || 'corto';
+    if (!P2.PEINADOS.includes(a.peinado)) throw new Error(`reparto: «${k}» tiene el peinado «${a.peinado}»; usa ${P2.PEINADOS.join(', ')}`);
+    if (a.seed == null) a.seed = 1 + i * 1.7;
+    a._reparto = k; R[k] = Object.freeze(a);
+  });
+  return Object.freeze(R);
+}
+/* actor(parent, R.nombre, opciones de crearActor): siempre con makePersona2 y con sombra proyectada */
+function actor(parent, asp, o = {}) {
+  if (!asp || !asp._reparto) console.warn('actor: el aspecto no viene de reparto(); pelo y piel pueden cambiar entre planos');
+  return crearActor(parent, asp, Object.assign({ sombra: true }, o, { fabrica: makePersona2 }));
+}
 const p2mix = (a, b, k) => mixc(a, b, k);
 const p2sombra = c => p2mix(c, '#3a2446', .26), p2brillo = c => p2mix(c, '#fff4e2', .3), p2borde = c => p2mix(c, '#1d1a2b', .62);
 const p2r = v => v.toFixed(1);
@@ -86,8 +112,11 @@ function p2ik(sx, sy, tx, ty, l1, l2, pref) {   // pref(jx, jy) elige la soluci�
 function makePersona2(parent, aspecto = {}) {
   const c = Object.assign({ skin: '#d9a47e', hair: '#3b2a22', coat: '#4F86C6', pants: '#2b2d42', shoe: '#4a3a33', shirt: '#f2ece2', iris: '#5a3a26',
     brow: null, cuerpo: 'h', peinado: 'corto', luz: [.6, -.8], seed: 1, lip: '#a4524a' }, aspecto);
+  c.hair = P2.PELO[c.hair] || c.hair; c.skin = P2.PIEL[c.skin] || c.skin;
+  if (!P2.PEINADOS.includes(c.peinado)) { console.warn(`persona2: el peinado «${c.peinado}» no existe; se usa «corto»`); c.peinado = 'corto'; }
   c.brow = c.brow || p2mix(c.hair, '#1a1210', .25);
   const B = P2.CUERPOS[c.cuerpo] || P2.CUERPOS.h, K = P2.K, seed = c.seed || 1;
+  const rizo = y => c.peinado === 'rizado' ? 1.8 + 1.7 * Math.abs(Math.sin(y * .55 + seed)) : 0;   // v3: volumen ondulado del pelo rizado
   const g = s('g', { class: 'persona2' }, parent);
   const defs = s('defs', {}, g);
   // ---- piezas con sombra recortada ----
@@ -115,7 +144,7 @@ function makePersona2(parent, aspecto = {}) {
   const bufanda = c.scarf ? pieza(capaTorso, c.scarf, 1.8) : null;
   const cabezaG = s('g', {}, capaTorso), cab = s('g', {}, cabezaG);
   const orejaLejos = pieza(cab, p2mix(c.skin, '#6b3f3a', .1), 1.4);
-  const peloAtras = (c.peinado === 'cola' || c.peinado === 'corto') ? pieza(cab, p2mix(c.hair, '#000', .08), 1.8) : null;
+  const peloAtras = pieza(cab, p2mix(c.hair, '#000000', .1), 1.8);   // v3: todos los peinados tienen nuca
   const craneo = pieza(cab, c.skin, 2);
   const rubor = s('ellipse', { fill: '#e8796f', opacity: 0 }, cab);
   const oreja = pieza(cab, c.skin, 1.6), orejaIn = s('path', { fill: 'none', stroke: p2borde(c.skin), 'stroke-width': 1.2, 'stroke-linecap': 'round', opacity: .7 }, cab);
@@ -140,7 +169,7 @@ function makePersona2(parent, aspecto = {}) {
   const bocaLn = s('path', { fill: 'none', stroke: p2mix(c.lip, '#2a1010', .35), 'stroke-width': 2.1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, boca);
   const labio = s('path', { fill: 'none', stroke: p2brillo(c.skin), 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: .7 }, boca);
   const bigote = c.beard ? pieza(cab, c.hair, 1.4) : null;
-  const pelo = (c.peinado === 'cola') ? pieza(cab, c.hair, 1.8) : null;
+  const pelo = pieza(cab, c.hair, 1.8);   // v3: antes solo «cola» tenía pelo arriba y «corto» salía calvo
   const peloBrillo = pelo ? s('path', { fill: 'none', stroke: p2brillo(c.hair), 'stroke-width': 2.2, opacity: .45, 'stroke-linecap': 'round' }, cab) : null;
   const gafas = c.glasses ? s('path', { fill: 'none', stroke: '#2b2d42', 'stroke-width': 1.7, 'stroke-linejoin': 'round' }, cab) : null;
   const gorro = c.hat ? pieza(cab, c.hat, 2) : null, banda = c.hat ? pieza(cab, p2mix(c.hat, '#2a1010', .15), 1.8) : null;
@@ -327,7 +356,13 @@ function makePersona2(parent, aspecto = {}) {
     if (peloAtras) {
       if (c.peinado === 'corto') { const pts = []; for (let y = -12; y <= 6; y += 3) pts.push([silueta(G, y, 1.2)[0], y]); for (let y = 6; y >= -12; y -= 3) { const p = proy(G, -15, y, 0, true); pts.push([Math.max(silueta(G, y)[0] + 5, p[0]), y]); }
         peloAtras.set(p2path(pts), '', ''); }
-      else { const pts = []; for (let y = -29; y <= 8; y += 3) pts.push([silueta(G, y, 2.6)[0], y]); for (let y = 8; y >= -29; y -= 3) pts.push([silueta(G, y, 2.6)[1] - (y > -18 ? 14 : 0), y]); peloAtras.set(p2path(pts), '', ''); }
+      else if (c.peinado === 'largo') {   // melena hasta los hombros: dos mechones a los lados del cuello
+        const L0 = silueta(G, 16, 3.4), pts = [];
+        for (let y = -29; y <= 16; y += 3) pts.push([silueta(G, y, 3.4)[0], y]);
+        pts.push([L0[0] - 2, 30], [L0[0] + 1, 44], [L0[0] + 8, 47], [L0[0] + 12, 40], [L0[0] + 12, 20], [L0[1] - 12, 20], [L0[1] - 12, 40], [L0[1] - 8, 47], [L0[1] - 1, 44], [L0[1] + 2, 30]);
+        for (let y = 16; y >= -29; y -= 3) pts.push([silueta(G, y, 3.4)[1], y]);
+        peloAtras.set(p2path(pts), '', ''); }
+      else { const pts = []; for (let y = -29; y <= 8; y += 3) pts.push([silueta(G, y, 2.6 + rizo(y))[0], y]); for (let y = 8; y >= -29; y -= 3) pts.push([silueta(G, y, 2.6 + rizo(y))[1] - (y > -18 ? 14 : 0), y]); peloAtras.set(p2path(pts), '', ''); }
     }
     // rubor
     const ru = proy(G, -10.5, 7, .5); rubor.setAttribute('cx', p2r(ru[0])); rubor.setAttribute('cy', 7.5); rubor.setAttribute('rx', p2r(4.5 * (cs * .7 + .3))); rubor.setAttribute('ry', 2.6); rubor.setAttribute('opacity', c.rubor ?? .16);
@@ -392,12 +427,15 @@ function makePersona2(parent, aspecto = {}) {
       lengua.setAttribute('cx', p2r(mB[0])); lengua.setAttribute('cy', p2r(mB[1] + .5)); lengua.setAttribute('rx', p2r(Math.abs(kL[0] - kC[0]) * .32)); lengua.setAttribute('ry', p2r(1.4 + op * 1.5));
       labio.setAttribute('d', `M${p2r(lerp(kC[0], mB[0], .5))} ${p2r(mB[1] + 3.8)} Q${p2r(mB[0])} ${p2r(mB[1] + 4.6)} ${p2r(lerp(kL[0], mB[0], .5))} ${p2r(mB[1] + 3.8)}`);
     }
-    // pelo (cola: masa sobre el cráneo + flequillo)
+    // pelo: masa sobre el cráneo + flequillo (v3: todos los peinados; «corto» con la línea del pelo más alta)
     if (pelo) {
-      const pts = []; for (let y = 6; y >= -29; y -= 3) pts.push([silueta(G, y, 2.6)[0], y]);
-      for (let y = -29; y <= -15; y += 3) pts.push([silueta(G, y, 2.4)[1], y]);
-      const fl = [[13, -15], [10, -11.5], [6.5, -14], [3, -10.8], [-1.5, -13.6], [-5.5, -11], [-10, -13.5], [-14, -9], [-16.5, -3], [-17.4, 4]];
-      fl.forEach(([bx, by]) => { const p = proy(G, bx, by, 1.4); pts.push([p[0], p[1]]); });
+      const corto = c.peinado === 'corto', yB = corto ? 2 : 6, eA = corto ? 1.5 : 2.6, eB = corto ? 1.4 : 2.4, yF = corto ? -18 : -15;
+      const pts = []; for (let y = yB; y >= -29; y -= 3) pts.push([silueta(G, y, eA + rizo(y))[0], y]);
+      for (let y = -29; y <= yF; y += 3) pts.push([silueta(G, y, eB + rizo(y))[1], y]);
+      const fl = corto ? [[14.6, -17.5], [11, -19.2], [7, -18.2], [3, -19.8], [-1.5, -18.6], [-6, -19.9], [-10.5, -17.8], [-14, -13.5], [-16.2, -7.5], [-17.2, -1.5]]
+        : c.peinado === 'rizado' ? [[14, -14], [11.5, -10.5], [8.5, -13.8], [5.5, -10], [2, -13.5], [-1.5, -9.8], [-5, -13.4], [-8.5, -10], [-12, -12.6], [-15, -7], [-17.2, -1], [-17.8, 5]]
+        : [[13, -15], [10, -11.5], [6.5, -14], [3, -10.8], [-1.5, -13.6], [-5.5, -11], [-10, -13.5], [-14, -9], [-16.5, -3], [-17.4, 4]];
+      fl.forEach(([bx, by]) => { const p = proy(G, bx, by, corto ? 1 : 1.4); pts.push([p[0], p[1]]); });
       pelo.set(p2path(pts), p2poly([[-lado * 60, -40], [lado > 0 ? -4 : 4, -40], [lado > 0 ? -10 : 10, 10], [-lado * 60, 10]]), '');
       const b1 = proy(G, -4, -24, 2.4), b2 = proy(G, 6, -22.5, 2.4); peloBrillo.setAttribute('d', `M${p2r(b1[0])} ${p2r(b1[1])} Q${p2r((b1[0] + b2[0]) / 2)} ${p2r(b1[1] - 2.5)} ${p2r(b2[0])} ${p2r(b2[1])}`);
     }

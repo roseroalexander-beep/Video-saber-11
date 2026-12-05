@@ -10,3 +10,6 @@ ejemplos/*/frames/
 ejemplos/*/shots/
 ejemplos/*/sfx.json
 ejemplos/*/*.log
+ejemplos/*/frames/
+ejemplos/*/mix.wav
+ejemplos/*/r?.log

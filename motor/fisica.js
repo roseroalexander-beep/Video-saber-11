@@ -215,6 +215,13 @@ function crearActor(parent, aspecto, o = {}) {
   const atras = s('g', {}, parent), wrap = s('g', {}, parent), delante = s('g', {}, parent);
   // fábrica del personaje: makePerson (por defecto) o cualquiera con la misma interfaz, p. ej. makePersona2
   const upd = (o.fabrica || makePerson)(wrap, aspecto), geo = upd.geo || null, S = upd.paso || 26;
+  // v3 · sombra proyectada en el suelo (o.sombra): copia aplastada y sesgada de la silueta, del lado contrario a la luz
+  let sombraP = null; const lzX = (aspecto.luz || [.6, -.8])[0], somK = lzX * 1.1, somS = -(o.sombraLargo ?? .28);
+  if (o.sombra) { const raiz = parent.ownerSVGElement || parent; let fl = raiz.querySelector('#fSombraActor');
+    if (!fl) { const df = s('defs', {}, raiz); fl = s('filter', { id: 'fSombraActor', x: '-50%', y: '-50%', width: '200%', height: '200%' }, df);
+      s('feFlood', { 'flood-color': '#2b2d42', 'flood-opacity': o.sombraOp ?? .26 }, fl); s('feComposite', { in2: 'SourceAlpha', operator: 'in' }, fl); s('feGaussianBlur', { stdDeviation: 2.2 }, fl); }
+    wrap.id = wrap.id || 'actorW' + (crearActor._n = (crearActor._n || 0) + 1);
+    sombraP = s('use', { href: '#' + wrap.id, filter: 'url(#fSombraActor)' }, atras); }
   // la cola de caballo y la punta de la bufanda de makePerson se mueven con un seno: se ocultan y las reemplaza crearCadena
   if (!geo && aspecto.pony) { const p = [...upd.g.querySelectorAll('path')].find(e => e.getAttribute('fill') === aspecto.hair); if (p) p.style.display = 'none'; }
   if (!geo && aspecto.scarf) { const p = [...upd.g.querySelectorAll('path')].filter(e => e.getAttribute('fill') === aspecto.scarf); if (p.length > 1) p[p.length - 1].style.display = 'none'; }
@@ -328,7 +335,10 @@ function crearActor(parent, aspecto, o = {}) {
     const kA = step ? j : j - 1, kB = step ? j - 1 : j; let fa, fb;
     if (step) { fa = [pl(kA), 0]; fb = [lerp(pl(kB), pl(kB + 2), minJerk(u)), -lift]; } else { fb = [pl(kB), 0]; fa = [lerp(pl(kA), pl(kA + 2), minJerk(u)), -lift]; }
     const lead = fa[0] > fb[0] ? fa : fb; return mundo(st, lead[0] + S / 2 + 6, lead[1]); };
-  A.upd = t => { const st = A.estado(t); upd(st, t); T(wrap, `rotate(${st.lean.toFixed(3)} ${st.x.toFixed(2)} ${st.y.toFixed(2)})`); return st; };
+  A.upd = t => { const st = A.estado(t); upd(st, t); T(wrap, `rotate(${st.lean.toFixed(3)} ${st.x.toFixed(2)} ${st.y.toFixed(2)})`);
+    if (sombraP) { const X = st.x.toFixed(2), Y = st.y.toFixed(2); sombraP.setAttribute('transform', `translate(${X} ${Y}) matrix(1 0 ${somK.toFixed(3)} ${somS.toFixed(3)} 0 0) translate(${-X} ${-Y})`);
+      sombraP.setAttribute('opacity', (1 - clamp(st.lift / 120)).toFixed(3)); }
+    return st; };
   return A;
 }
 

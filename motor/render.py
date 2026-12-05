@@ -8,14 +8,15 @@ d, mode, *args = sys.argv[1:]
 d = os.path.abspath(d)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome',
-                          args=['--no-sandbox', '--disable-gpu', '--allow-file-access-from-files', '--font-render-hinting=none'])
+                          args=['--no-sandbox', '--allow-file-access-from-files', '--font-render-hinting=none',
+                                '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])   # WebGL por software (película 3D)
     pg = b.new_page(viewport={'width': 1080, 'height': 1920})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     pg.goto('file://' + d + '/index.html')
     try:
-        pg.wait_for_function('window.READY === true', timeout=30000)
+        pg.wait_for_function('window.READY === true', timeout=90000)
     except Exception:
         print('ERRORES', errs); raise
     if errs: print('ERRORES', errs[:5])
