@@ -425,5 +425,6 @@ function finish(c) {
   buildSubs(SENTS.map((x, i) => i === last ? Object.assign({}, x, { es: '' }) : x), c.EN, { from: 5 });
   buildHeader(c.tema);
   buildCover(c.portada);
-  document.fonts.ready.then(() => { refitAll(); window.READY = true; });
+  // window.ESPERAR: promesas que deben terminar antes de grabar (p. ej. la película 3D y la foto de la portada)
+  Promise.all([document.fonts.ready, ...(window.ESPERAR || [])]).then(() => { refitAll(); window.READY = true; });
 }

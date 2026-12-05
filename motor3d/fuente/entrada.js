@@ -1,0 +1,23 @@
+/* entrada.js → p3d.js (paquete que se carga con <script> normal, también desde file://)
+   Expone window.THREE y window.P3D. El modelo con los movimientos se lee de modelos/xbot.js (base64), que crea setup3d.sh. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as PER from './personaje3d.js';
+import * as KIT from './kit3d.js';
+window.THREE = THREE;
+const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+let modelo = null;
+async function cargarModelo(nombre = 'xbot') {
+  if (modelo) return modelo;
+  const src = (window.P3D_MODELOS || {})[nombre]; if (!src) throw new Error('P3D: falta motor3d/modelos/' + nombre + '.js (corre bash motor3d/setup3d.sh)');
+  modelo = await new Promise((ok, mal) => new GLTFLoader().parse(b64(src), '', ok, mal)); return modelo;
+}
+/* reparto 3D: un solo objeto por video con todos los personajes (pelo y piel fijos en todos los planos) */
+async function reparto(def, P) {
+  const g = await cargarModelo(), R = {};
+  for (const k in def) { R[k] = PER.crearPersonaje(g, def[k]); if (P) P.sc.add(R[k].raiz); }
+  return R;
+}
+/* los letreros 3D se dibujan con Poppins: esperar la fuente antes de crear el escenario (si no, salen en letra con serifa) */
+const fuentes = () => Promise.all([document.fonts.load('700 96px Poppins'), document.fonts.load('700 40px ArialX'), document.fonts.ready]);
+window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes }, PER, KIT);

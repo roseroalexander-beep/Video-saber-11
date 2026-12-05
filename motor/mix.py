@@ -28,6 +28,12 @@ n = int(.18 * SR); tt = np.arange(n) / SR; S['pop'] = np.sin(2 * np.pi * (500 + 
 n = int(.4 * SR); S['pencil'] = bp(rng.normal(0, 1, n), 2500, 8000) * (0.6 + .4 * np.sin(np.arange(n) / SR * 2 * np.pi * 14)) * env(n, .03, .1) * .05
 n = int(.7 * SR); tt = np.arange(n) / SR; S['err'] = (np.sign(np.sin(2 * np.pi * 150 * tt)) * .5 + np.sin(2 * np.pi * 155 * tt)) * np.exp(-tt * 5) * .05
 n = int(1.0 * SR); tt = np.arange(n) / SR; S['wind'] = lp(rng.normal(0, 1, n), 600) * np.sin(np.linspace(0, np.pi, n)) * .25
+# película 3D (dic-2026): pasos al caminar y al correr, cortina metálica, campanita de llegada y tic-tac de reloj
+n = int(.12 * SR); tt = np.arange(n) / SR; S['paso'] = (lp(rng.normal(0, 1, n), 1400) * np.exp(-tt / .03) * 3 + np.sin(2 * np.pi * 85 * tt) * np.exp(-tt / .025) * .6) * .09
+S['carrera'] = (lp(rng.normal(0, 1, n), 1900) * np.exp(-tt / .03) * 3 + np.sin(2 * np.pi * 85 * tt) * np.exp(-tt / .025) * .6) * .12
+n = int(.7 * SR); tt = np.arange(n) / SR; S['metal'] = sum(np.sin(2 * np.pi * f * tt + k) for k, f in enumerate([1210, 1730, 2380, 3150])) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 14 * tt))) * np.sin(np.pi * tt / tt[-1]) * .015
+n = int(1.2 * SR); tt = np.arange(n) / SR; S['campana'] = sum((np.sin(2 * np.pi * f * tt) + .3 * np.sin(4 * np.pi * f * tt)) * np.exp(-(tt - d) / .35) * (tt >= d) for f, d in [(659.3, 0), (987.8, .18)]) * .06
+n = int(.02 * SR); S['tac'] = bp(rng.normal(0, 1, n), 1500, 5000) * env(n, .0005, .015) * .12
 fx = np.zeros((N, 2))
 for e in cfg['sfx']:
     k = e['k']
