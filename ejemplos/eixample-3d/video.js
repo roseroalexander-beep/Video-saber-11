@@ -50,10 +50,7 @@ boot(VIDEO);
 const { BG, Z, MV } = buildStage(ZA.fondo);          // fondo de arriba: crepúsculo (continúa el cielo de la película)
 P3D.decorarZona(BG, ATM);
 MV.style.display = 'none';
-/* película a sangre (pedido de Alex, 6-dic-2026): todo el ancho, desde debajo de la matemática hasta el borde inferior; sin arcos de pincel */
-const MW = document.getElementById('movieW'), PW = 1080, PH = 945;
-Object.assign(MW.style, { left: '0px', top: '975px', width: PW + 'px', height: PH + 'px', webkitMaskImage: 'linear-gradient(to bottom,transparent 0,#000 130px,#000 100%)', maskImage: 'linear-gradient(to bottom,transparent 0,#000 130px,#000 100%)' });
-h('div', { class: 'abs', style: 'left:0;right:0;bottom:0;height:240px;z-index:2;pointer-events:none;background:linear-gradient(to top,rgba(28,18,10,.5),rgba(28,18,10,0))' }, MW);   // el inglés se lee sobre la película
+const MW = document.getElementById('movieW');   // película a sangre (formato fijo del motor desde el 6-dic-2026)
 window.ESPERAR = window.ESPERAR || [];
 let peli = null, fotoPortada = null;
 /* viñeta roja del error (cámara lenta de la calculadora) */
@@ -66,10 +63,7 @@ const X = i => i * BQ, Zc = j => -j * BQ;                  // esquina (i, j) del
 const PA = [X(1), Zc(1)], PC = [X(5), Zc(4)];
 const armado = (async () => {
   await P3D.fuentes();
-  const P = P3D.crearPelicula(MW, { atm: ATM, fov: 40, ancho: PW, alto: PH });
-  /* los encuadres se pensaron para 1010 × 720: el campo vertical crece para conservar el ancho del encuadre */
-  const fovAncho = f => 2 * Math.atan(Math.tan(f * Math.PI / 360) * (1010 / 720) / (PW / PH)) * 180 / Math.PI;
-  const plano0 = P.plano; P.plano = (A0, B0, u) => { plano0(A0, B0, u); P.cam.fov = fovAncho(P.cam.fov); P.cam.updateProjectionMatrix(); };
+  const P = P3D.crearPelicula(MW, { atm: ATM, fov: 40 }), fovAncho = P.fovAncho;
   const THREE = P.THREE, sc = P.sc, STD = P3D.STD, rnd = P3D.azar(9), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   /* lo lejano sigue a la cámara también en z y queda 12 veces más lejos: la ciudad mide casi un kilómetro */
   P.cam.far = 6000; P.cam.updateProjectionMatrix();
