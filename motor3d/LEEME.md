@@ -49,6 +49,16 @@ Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en u
 4. `CUSTOM.push(t => peli && peli(t))`.
 5. Portada: `art: svg => image` con `P.foto(...)` de un momento de acción.
 
+## Ejemplos completos
+- `ejemplos/pelicula-3d`: «Cinco minutos» (pueblo al atardecer, carrera a 4 m/s).
+- `ejemplos/planetario-3d`: rehecho desde un MP4, de noche, interior con público en `InstancedMesh`.
+- `ejemplos/eixample-3d`: rehecho desde un MP4, al atardecer, ciudad entera en cuadrícula (Reto 3 · Pregunta 4). Piezas para copiar:
+  - Ciudad con manzanas de chaflán en `InstancedMesh` (fachadas con balcones y persianas, azoteas, patios, aceras de panot, plátanos, faroles, pasos de cebra): ~15 llamadas de dibujo para 56 manzanas.
+  - Planos aéreos de una ciudad de ~1 km: `P.cam.far = 6000`, `near` según el plano, lo lejano 12 veces más lejos y siguiendo a la cámara en x y z, sol lejano con sombra de ±520 m (`sol(x, z, mitad)`).
+  - `sostener(per, k, 'mapa' | 'calc')`: brazos que sostienen un objeto (después de `pose(t)`), y `sobreHombro()`: inserto sobre el hombro con el texto del objeto derecho en el cuadro.
+  - Rutas que se dibujan (`tubo()` + `ver()`), recta que perfora manzanas con su fantasma `depthTest: false` y manzanas que se tiñen; museo con reloj, puertas que se cierran y letrero «CERRADO»; dron que vuela sobre las azoteas.
+  - Tarjeta de arriba = la misma ciudad vista desde arriba (plano cartesiano con manzanas de chaflán).
+
 ## API (window.P3D)
 | Función | Para qué |
 |---|---|
