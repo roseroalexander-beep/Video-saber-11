@@ -94,11 +94,11 @@ function pasoGrado(G, W, H) {
 /* ------------------------------ película en modo cine ------------------------------ */
 export function crearPeliculaCine(contenedor, op = {}) {
   modoMaterial('cine');                                   // antes de crear cualquier material (personajes y escenario)
-  const A = atmosfera(op.atm), W = 1010, H = 720, rnd = azar(op.semilla || 11);
+  const A = atmosfera(op.atm), W = op.ancho || 1010, H = op.alto || 720, rnd = azar(op.semilla || 11);   // ancho y alto: película a sangre (p. ej. 1080 × 945)
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = A.expo; r.outputColorSpace = THREE.SRGBColorSpace;
-  r.domElement.style.cssText = 'position:absolute;left:0;top:0;width:1010px;height:720px'; contenedor.appendChild(r.domElement);
+  r.domElement.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`; contenedor.appendChild(r.domElement);
   const sc = new THREE.Scene();
   const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; { const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 256); A.cielo.forEach(([k, col]) => g.addColorStop(k, col)); c.fillStyle = g; c.fillRect(0, 0, 4, 256); }
   const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; sc.background = ct; sc.fog = new THREE.FogExp2(A.niebla[0], A.niebla[1]);

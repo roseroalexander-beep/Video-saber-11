@@ -58,6 +58,7 @@ Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en u
   - `sostener(per, k, 'mapa' | 'calc')`: brazos que sostienen un objeto (después de `pose(t)`), y `sobreHombro()`: inserto sobre el hombro con el texto del objeto derecho en el cuadro.
   - Rutas que se dibujan (`tubo()` + `ver()`), recta que perfora manzanas con su fantasma `depthTest: false` y manzanas que se tiñen; museo con reloj, puertas que se cierran y letrero «CERRADO»; dron que vuela sobre las azoteas.
   - Tarjeta de arriba = la misma ciudad vista desde arriba (plano cartesiano con manzanas de chaflán).
+  - Película a sangre, sin arcos de pincel (pedido de Alex, 6-dic-2026): `#movieW` de 1080 × 945 desde y = 975 hasta el borde inferior, `crearPelicula(MW, { atm, ancho: 1080, alto: 945 })` y `fovAncho()` para conservar el ancho de los encuadres pensados en 1010 × 720.
 
 ## API (window.P3D)
 | Función | Para qué |

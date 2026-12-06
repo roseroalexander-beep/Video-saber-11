@@ -50,6 +50,10 @@ boot(VIDEO);
 const { BG, Z, MV } = buildStage(ZA.fondo);          // fondo de arriba: crepúsculo (continúa el cielo de la película)
 P3D.decorarZona(BG, ATM);
 MV.style.display = 'none';
+/* película a sangre (pedido de Alex, 6-dic-2026): todo el ancho, desde debajo de la matemática hasta el borde inferior; sin arcos de pincel */
+const MW = document.getElementById('movieW'), PW = 1080, PH = 945;
+Object.assign(MW.style, { left: '0px', top: '975px', width: PW + 'px', height: PH + 'px', webkitMaskImage: 'linear-gradient(to bottom,transparent 0,#000 130px,#000 100%)', maskImage: 'linear-gradient(to bottom,transparent 0,#000 130px,#000 100%)' });
+h('div', { class: 'abs', style: 'left:0;right:0;bottom:0;height:240px;z-index:2;pointer-events:none;background:linear-gradient(to top,rgba(28,18,10,.5),rgba(28,18,10,0))' }, MW);   // el inglés se lee sobre la película
 window.ESPERAR = window.ESPERAR || [];
 let peli = null, fotoPortada = null;
 /* viñeta roja del error (cámara lenta de la calculadora) */
@@ -62,7 +66,10 @@ const X = i => i * BQ, Zc = j => -j * BQ;                  // esquina (i, j) del
 const PA = [X(1), Zc(1)], PC = [X(5), Zc(4)];
 const armado = (async () => {
   await P3D.fuentes();
-  const P = P3D.crearPelicula(document.getElementById('movieW'), { atm: ATM, fov: 40 });
+  const P = P3D.crearPelicula(MW, { atm: ATM, fov: 40, ancho: PW, alto: PH });
+  /* los encuadres se pensaron para 1010 × 720: el campo vertical crece para conservar el ancho del encuadre */
+  const fovAncho = f => 2 * Math.atan(Math.tan(f * Math.PI / 360) * (1010 / 720) / (PW / PH)) * 180 / Math.PI;
+  const plano0 = P.plano; P.plano = (A0, B0, u) => { plano0(A0, B0, u); P.cam.fov = fovAncho(P.cam.fov); P.cam.updateProjectionMatrix(); };
   const THREE = P.THREE, sc = P.sc, STD = P3D.STD, rnd = P3D.azar(9), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   /* lo lejano sigue a la cámara también en z y queda 12 veces más lejos: la ciudad mide casi un kilómetro */
   P.cam.far = 6000; P.cam.updateProjectionMatrix();
@@ -416,7 +423,7 @@ const armado = (async () => {
       PL({ pos: [a.x, a.y, a.z], mira: [m0.x, m0.y - 1, m0.z], fov: 44 }, { pos: [b.x, b.y, b.z], mira: [m0.x, m0.y + .5, m0.z], fov: 42 }, u); return 'museo'; }
     if (t < tPreg) { const u = U(tCamin, tPreg, t); PL({ pos: [200, 330, -60], mira: [390, 0, -325], fov: 44 }, { pos: [225, 360, -75], mira: [390, 0, -325], fov: 44 }, u); aereo = true; return 'aire'; }   // 7
     if (t < 32) { const u = U(tPreg, 32, t); PL({ pos: [360, 520, -40], mira: [390, 0, -322], fov: 42 }, MAPA, u); aereo = true; return 'aire'; }   // 8 · la pregunta
-    if (t < 36.2) { const u = U(32, 36.2, t), a = ANA.raiz.position; PL({ pos: [a.x - 1.2, 1.5, a.z + 3.6], mira: [a.x + .75, 1.3, a.z - .3], fov: 38 }, { pos: [a.x - .95, 1.48, a.z + 3.0], mira: [a.x + .7, 1.32, a.z - .3], fov: 38 }, u); return 'calle'; }   // 9
+    if (t < 36.2) { const u = U(32, 36.2, t), a = ANA.raiz.position; PL({ pos: [a.x - 1.0, 1.5, a.z + 3.7], mira: [a.x + 1.0, 1.3, a.z - .3], fov: 38 }, { pos: [a.x - .75, 1.48, a.z + 3.15], mira: [a.x + .95, 1.32, a.z - .3], fov: 38 }, u); return 'calle'; }   // 9
     if (t < tPaso1) { sobreHombro(mapa, ANA, 1.8, 1.6, .5, U(36.2, tP0, t), 36); return 'calle'; }   // 10 · inserto del mapa sobre el hombro
     if (t < tX1 - 1.1) { const a = ANA.raiz.position; PL({ pos: [a.x + 4.3, 1.25, SA + 2.0], mira: [a.x - .5, 1.3, SA + .4], fov: 38 }, { pos: [a.x + 4.3, 1.25, SA + 2.0], mira: [a.x - .5, 1.3, SA + .4] }, 0); return 'calle'; }   // 11 · de frente, sol a la espalda
     if (t < tPaso2) { const u = U(tX1 - 1.1, tPaso2, t); PL({ pos: [380, 430, 120], mira: [390, 0, -165], fov: 46 }, { pos: [400, 420, 105], mira: [395, 0, -170], fov: 46 }, u); aereo = true; return 'aire'; }   // 12
@@ -441,7 +448,7 @@ const armado = (async () => {
     if (t < tOut) { const u = U(tDe, tOut, t); PL({ pos: [150, 470, 10], mira: [140, 0, -330], fov: 46 }, { pos: [160, 460, -5], mira: [140, 0, -335], fov: 46 }, u); aereo = true; return 'aire'; }   // 27
     { const k = U(tLink - 3.5, VIDEO.dur, t), u = U(tOut, tLink - 3.5, t), a = ANA.raiz.position;   // 28 · se van hacia el sol; grúa a la cuadrícula
       const x0 = xMus.x - 2, cp = [x0 + 5.2 - u * 2, 1.5, S4 + 2.3];   // la grúa sube detrás de ellos y al final mira la cuadrícula
-      P.cam.fov = lp(40, 44, k); P.cam.updateProjectionMatrix(); P.cam.position.set(lp(cp[0], a.x + 9, k), lp(cp[1], 12, k), lp(cp[2], S4 + 3.5, k));   // grúa que sube detrás de ellos: la calle hacia el sol
+      P.cam.fov = fovAncho(lp(40, 44, k)); P.cam.updateProjectionMatrix(); P.cam.position.set(lp(cp[0], a.x + 9, k), lp(cp[1], 12, k), lp(cp[2], S4 + 3.5, k));   // grúa que sube detrás de ellos: la calle hacia el sol
       P.cam.lookAt(lp(a.x - 6, a.x - 24, k), lp(1.45, .2, k), S4 + .2);
       aereoK = k; return 'calle'; }
   }
@@ -476,7 +483,7 @@ const armado = (async () => {
     e910s.forEach((s, i) => { s.visible = A && t >= t910b + i * .12 && t < tMat; s.position.set(rutasM[i][0], 40, rutasM[i][1]); });
     eOK.visible = A && t >= tA && t < tBe; eOK.position.set(X(4.2), 46, Zc(1.9));
     e650.visible = A && ((t >= tPit + .5 && t < tTarde) || (t >= tBe && t < tCe)); e650.position.set(390, 40, -330);
-    e520.visible = A && t >= tCe + 1 && t < tDe; e520.position.set(X(4.55), 52, Zc(1));
+    e520.visible = A && t >= tCe + 1 && t < tDe; e520.position.set(X(4.4), 52, Zc(1));
     e390.visible = A && t >= tDe + 1 && t < tOut; e390.position.set(X(1), 52, Zc(3.7));
     // calle: cinta de 130 m, flecha diagonal, placa
     ver(cinta, kSet === 'calle' && t >= tDosE && t < tAna ? U(tDosE, t130, t) : 0); postes.forEach((p, i) => p.visible = kSet === 'calle' && t >= tDosE + i * 1.2 && t < tAna);
@@ -506,7 +513,6 @@ const armado = (async () => {
 })();
 window.ESPERAR.push(armado);
 CUSTOM.push(t => { if (peli) peli(t); });
-CUSTOM.push(P3D.pinceladas(ST, { desde: 5, hasta: tOut - .3 }));   // arcos de pincel solo en las 4 esquinas
 
 /* ============================== zona de arriba (y 120–930) ============================== */
 const CYc = '#0f9fb0', ORc = '#e07b1f', GOc = '#c8920a', RDc = '#c8102e', fin = tOut - .3;
@@ -515,8 +521,8 @@ pc(strip(Z, 'El error típico', 540, 170, 58, 'red'), 5.05, tBar - .2);
 { const w = strip(Z, 'medir la línea recta… aunque haya que seguir las calles', 540, 275, 44, ''); fit(w._e, 1000, 44); pc(w, 5.3, tBar - .2); }
 pc(strip(Z, 'Barcelona · barrio del Eixample', 540, 160, 54, 'teal'), tBar + .1, tAna - .2);
 /* plano cartesiano = el Eixample visto desde arriba (tarjeta crema a la izquierda) */
-const CW = 600, CHh = 600, OX = 64, OY = 530, UU = 84, gx = i => OX + i * UU, gy = j => OY - j * UU;
-const card = h('div', { class: 'abs strip fr', style: `left:36px;top:318px;width:${CW}px;height:${CHh}px;padding:0;border-radius:22px;background:#fbf3e3` }, Z);
+const CW = 652, CHh = 612, OX = 70, OY = 548, UU = 90, gx = i => OX + i * UU, gy = j => OY - j * UU;
+const card = h('div', { class: 'abs strip fr', style: `left:16px;top:304px;width:${CW}px;height:${CHh}px;padding:0;border-radius:22px;background:#fbf3e3` }, Z);
 const SV = s('svg', { width: CW, height: CHh, style: 'position:absolute;left:0;top:0;overflow:visible' }); card.appendChild(SV);
 s('text', { x: CW / 2, y: 40, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#5a4a32', 'font-family': 'Poppins' }, SV, 'El Eixample desde arriba · 1 cuadra = 130 m');
 const bloques = [];
@@ -536,7 +542,7 @@ const tRe = trazo([[1, 1], [5, 4]], RDc, 8), tDiag = trazo([[1, 1], [5, 4]], RDc
 const m130 = etqS('130 m', gx(1.5), gy(1) + 36, GOc, 28), b130 = trazo([[1, 1], [2, 1]], '#e8ad2e', 10);
 const numH = [0, 1, 2, 3].map(k => etqS(String(k + 1), gx(1.5 + k), gy(1) + 36, CYc, 32)), numV = [0, 1, 2].map(k => etqS(String(k + 1), gx(5) + 24, gy(1.5 + k) + 10, ORc, 30));
 const eQs = etqS('?', gx(3), gy(2.5) + 12, RDc, 64), eXd = etqS('✗', gx(2.4), gy(2.05) + 12, RDc, 54);
-const e650s = etqS('650 m', gx(3.2), gy(2.5) - 6, RDc, 30), e910 = etqS('910 m ✔', gx(3.6), gy(1) + 40, GOc, 32), e520s = etqS('520 m ✗', gx(5), gy(1) + 40, RDc, 30), e390s = etqS('390 m ✗', gx(1), gy(4) - 22, RDc, 30);
+const e650s = etqS('650 m', gx(3.2), gy(2.5) - 6, RDc, 30), e910 = etqS('910 m ✔', gx(2.9), gy(1) + 40, GOc, 32), e520s = etqS('520 m ✗', gx(5), gy(1) + 40, RDc, 30), e390s = etqS('390 m ✗', gx(1), gy(4) - 22, RDc, 30);
 const ptA = s('g', { opacity: 0 }, SV); s('circle', { cx: gx(1), cy: gy(1), r: 15, fill: '#1f2a44', stroke: '#fbf3e3', 'stroke-width': 4 }, ptA);
 s('text', { x: gx(1) - 34, y: gy(1) - 22, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#1f2a44', 'font-family': 'Poppins', 'paint-order': 'stroke', stroke: '#fbf3e3', 'stroke-width': 6 }, ptA, 'A(1, 1)');
 const ptC = s('g', { opacity: 0 }, SV); s('path', { d: `M${gx(5) - 18} ${gy(4) + 12} L${gx(5) + 18} ${gy(4) + 12} L${gx(5) + 18} ${gy(4) - 6} L${gx(5)} ${gy(4) - 18} L${gx(5) - 18} ${gy(4) - 6} Z`, fill: '#8f0b20', stroke: '#fbf3e3', 'stroke-width': 4 }, ptC);
@@ -565,7 +571,7 @@ CUSTOM.push(t => {
 });
 /* columna derecha (x ≈ 860): datos, cuentas y opciones */
 const paso = (txt, a, b, cls) => pc(strip(Z, txt, 540, 150, 42, cls || '', cls ? {} : { style: 'background:#E7C99F;color:#1f2a44' }), a, b);
-const RX = 862, col = (html, y, size, cls, a, b, o = {}) => { const w = strip(Z, html, RX, y, size, cls); fit(w._e, 390, size); return pc(w, a, b, o); };
+const RX = 876, col = (html, y, size, cls, a, b, o = {}) => { const w = strip(Z, html, RX, y, size, cls); fit(w._e, 372, size); return pc(w, a, b, o); };
 col('cuadrícula perfecta', 360, 44, '', tCuad, tAna - .2, { from: 'right' });
 col('entre 2 esquinas', 470, 44, '', tDosE, tAna - .2, { from: 'right' }); col('130 m', 560, 96, 'gold', t130, tAna - .2);
 pc(strip(Z, 'Ana Milena · turista de Pasto', 540, 160, 50, 'teal'), tAna + .1, tPreg - .2);
@@ -584,7 +590,7 @@ paso('PASO 3 · se suman', tPaso3, tMapa - .1);
 col('sin diagonal ✗', 240, 46, 'red', tCortar, tMapa - .1);
 col(`<span style="color:${CYc}">4</span> + <span style="color:${ORc}">3</span> = 7`, 370, 66, '', tMas, tMapa - .1); col('7 cuadras', 470, 56, '', tSiete, tMapa - .1);
 col('7 × 130 m', 580, 60, '', tPor130 - .3, tMapa - .1);
-{ const w = strip(Z, '= <b id="c910">0</b> m', RX, 690, 86, 'gold'); fit(w._e, 390, 86); pc(w, t910, tMapa - .1); counter(document.getElementById('c910'), t910 + .05, .9, 0, 910, v => num(Math.round(v))); }
+{ const w = strip(Z, '= <b id="c910">0</b> m', RX, 690, 86, 'gold'); fit(w._e, 372, 86); pc(w, t910, tMapa - .1); counter(document.getElementById('c910'), t910 + .05, .9, 0, 910, v => num(Math.round(v))); }
 // en el mapa: cualquier ruta
 pc(strip(Z, 'En el mapa', 540, 160, 50, 'teal'), tMapa, tMat - .2);
 col('gira primero…', 370, 44, '', tPrim, tMat - .2); col('…o después', 460, 44, '', tDesp, tMat - .2); col('dobla 6 veces', 550, 44, '', tVeces, tMat - .2);
@@ -599,7 +605,7 @@ col('√(4² + 3²)', 480, 60, '', tRaiz, tResp - .2); col('= 5 cuadras', 580, 5
 // respuesta y descartes (las opciones vuelven a la columna derecha)
 pc(strip(Z, 'Respuesta', 540, 150, 44, 'teal'), tResp, fin);
 const tDes = { A: tA, B: tw('be', tBe), C: tw('ce', tCe), D: tw('de', tDe) };
-[['A', '910 m'], ['B', '650 m'], ['C', '520 m'], ['D', '390 m']].forEach(([L, v], i) => { const w = strip(Z, oH(L, v), RX, 390 + i * 112, 60, ''); fit(w._e, 390, 60);
+[['A', '910 m'], ['B', '650 m'], ['C', '520 m'], ['D', '390 m']].forEach(([L, v], i) => { const w = strip(Z, oH(L, v), RX, 390 + i * 112, 60, ''); fit(w._e, 372, 60);
   pc(w, tResp + .1 + i * .08, fin, { extra: t => { const k = cl((t - tDes[L]) / .35); if (L === 'A') { w._e.style.background = k > 0 ? '#e8ad2e' : 'var(--cream)'; return ` scale(${1 + .06 * k})`; }
     w._e.style.background = k > .5 ? '#f6c9c2' : 'var(--cream)'; const f = cl((t - tDes[L] - 2.3) / .5); w._e.style.opacity = 1 - .45 * f; return ` scale(${1 - .07 * f})`; } }); });
 razones(Z, [['A · 4 + 3 = 7 cuadras → 910 m ✔', tA, tBe - .1, 'gold'], ['B · 650 m: la recta de Matías, sobre los edificios', tBe, tCe - .1, 'red'],
