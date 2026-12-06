@@ -59,6 +59,8 @@ for k in range(int(DUR / per) + 1):
     tt = np.arange(b - a) / SR; w = np.minimum(1, np.minimum(tt / .5, (tt[-1] - tt) / .5 + .001))
     pad[a:b] += sum(np.sin(2 * np.pi * f * (tt + a / SR)) + .15 * np.sin(4 * np.pi * f * (tt + a / SR)) for f in ch) * w
 pad = lp(pad, 1400) * .025
+import os
+if os.environ.get('MIX_SIN_COLCHON'): pad[:] = 0   # rehacer desde un MP4: la voz ya trae su música
 # ducking con la envolvente de la voz
 ve = np.abs(voice[:, 0]); win = int(.12 * SR)
 ve = np.convolve(ve, np.ones(win) / win, 'same'); duck = 1 - .78 * np.clip(ve / (np.percentile(ve, 90) + 1e-6), 0, 1)
