@@ -18,7 +18,6 @@ const ZA = P3D.zona(ATM);                         // fondo de arriba + colores d
 const VIDEO = { dur: …, css: ZA.css };
 const { BG, Z, MV } = buildStage(ZA.fondo); P3D.decorarZona(BG, ATM);
 const P = P3D.crearPelicula(document.getElementById('movieW'), { atm: ATM });   // materiales físicos, sombras, bloom y grado
-CUSTOM.push(P3D.pinceladas(ST, { desde: 5, hasta: tCierre - .3 }));            // arcos de pincel en las 4 esquinas
 // en cada cuadro: … P.enfocarSol(x, z); P.render(t);   (con t: nubes, rayos, polvo y grano se mueven)
 ```
 | Atmósfera | Película | Zona de arriba |
@@ -49,11 +48,29 @@ Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en u
 4. `CUSTOM.push(t => peli && peli(t))`.
 5. Portada: `art: svg => image` con `P.foto(...)` de un momento de acción.
 
+## Formato fijo de la película (desde el 6-dic-2026, pedido de Alex)
+- **A sangre:** `crearPelicula(#movieW, { atm })` ocupa todo el ancho (1080 px) desde y = 975, justo debajo de la matemática, hasta el borde inferior (945 px de alto). Solo hay desvanecido arriba, que queda bajo los subtítulos en español. El inglés va sobre la película, con una sombra suave abajo.
+- **Encuadres:** se escriben como si el cuadro fuera de 1010 × 720. `P.plano` agranda el campo vertical para conservar el ancho del encuadre, y `P.fovAncho(f)` hace la misma conversión cuando se pone `P.cam.fov` a mano.
+- **Sin arcos de pincel** en las esquinas ni franjas de pincel arriba y abajo: Alex dice que parecen un marco y quitan espacio.
+- **Videos viejos:** `{ sangre: false }` vuelve al cuadro de 1010 × 720.
+- En la película 2D (SVG), `#movieW` también va a todo el ancho: 1080 × 770 desde y = 985, con el dibujo de 1010 × 720 escalado igual en x e y, sin recortes. La clase `.marco` vuelve al cuadro viejo.
+
+## Ejemplos completos
+- `ejemplos/pelicula-3d`: «Cinco minutos» (pueblo al atardecer, carrera a 4 m/s).
+- `ejemplos/planetario-3d`: rehecho desde un MP4, de noche, interior con público en `InstancedMesh`.
+- `ejemplos/eixample-3d`: rehecho desde un MP4, al atardecer, ciudad entera en cuadrícula (Reto 3 · Pregunta 4). Piezas para copiar:
+  - Ciudad con manzanas de chaflán en `InstancedMesh` (fachadas con balcones y persianas, azoteas, patios, aceras de panot, plátanos, faroles, pasos de cebra): ~15 llamadas de dibujo para 56 manzanas.
+  - Planos aéreos de una ciudad de ~1 km: `P.cam.far = 6000`, `near` según el plano, lo lejano 12 veces más lejos y siguiendo a la cámara en x y z, sol lejano con sombra de ±520 m (`sol(x, z, mitad)`).
+  - `sostener(per, k, 'mapa' | 'calc')`: brazos que sostienen un objeto (después de `pose(t)`), y `sobreHombro()`: inserto sobre el hombro con el texto del objeto derecho en el cuadro.
+  - Rutas que se dibujan (`tubo()` + `ver()`), recta que perfora manzanas con su fantasma `depthTest: false` y manzanas que se tiñen; museo con reloj, puertas que se cierran y letrero «CERRADO»; dron que vuela sobre las azoteas.
+  - Tarjeta de arriba = la misma ciudad vista desde arriba (plano cartesiano con manzanas de chaflán).
+  - Primer video con la película a sangre y sin arcos de pincel (ahora es el formato fijo del motor, ver abajo).
+
 ## API (window.P3D)
 | Función | Para qué |
 |---|---|
 | `crearPelicula(cont, {atm, fov})` | Con `atm`: estilo Grafito Cinemático del momento del día (ver arriba). Sin `atm` (dibujo animado de antes): `{cielo, niebla, sol, solI, dirSol, fov}`. Devuelve `P` con `M(geo, color, x, y, z)`, `plano(A, B, u)`, `enMano(t)`, `enfocarSol(x, z)`, `render(t)` y `foto(fn)` (si `fn` devuelve t, la foto usa ese instante) |
-| `zona(atm)` · `decorarZona(BG, atm)` · `pinceladas(ST, {desde, hasta})` | Zona de arriba del mismo momento del día: `{fondo, css}` para `buildStage` y `VIDEO.css`; textura de grafito (estrellas de noche, vetas de nube al atardecer); arcos de pincel en las esquinas |
+| `zona(atm)` · `decorarZona(BG, atm)` · `pinceladas(ST, {desde, hasta})` (desactivada: devuelve una función vacía salvo `{ forzar: true }`) | Zona de arriba del mismo momento del día: `{fondo, css}` para `buildStage` y `VIDEO.css`; textura de grafito (estrellas de noche, vetas de nube al atardecer); arcos de pincel en las esquinas |
 | `reparto(def, P)` | Personajes con pelo, piel y ropa fijos. Opciones de cada uno: `piel` (clara, media, triguena, morena, oscura) · `pelo` (negro, castano, castanoClaro, rubio) · `peinado` (corto, largo, cola, rizado) · `cuerpo` (h, m) · `camisa`, `pantalon`, `zapatos` · `mangaLarga`, `delantal`, `chaleco`, `bolso`, `barba`, `gafas`, `gorra`, `escala` |
 | `per.tramos = [[mov, t0, t1, fundido, velocidad], …]` | Movimientos grabados: `walk`, `run`, `idle`, `agree` (asentir), `headShake` (negar), `sad_pose`, `sneak_pose` |
 | `per.habla = [[t0, t1]]` · `per.gestos = [[t0, t1, 'sorpresa'\|'enojo'\|'preocupacion']]` | Boca que habla y cejas |

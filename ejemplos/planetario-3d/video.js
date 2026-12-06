@@ -330,7 +330,6 @@ const armado = (async () => {
 })();
 window.ESPERAR.push(armado);
 CUSTOM.push(t => { if (peli) peli(t); });
-CUSTOM.push(P3D.pinceladas(ST, { desde: 5, hasta: tOut - .3 }));   // arcos de pincel solo en las 4 esquinas
 
 /* ============================== zona de arriba (y 140–930) ============================== */
 const CY = 'color:#4cc3cf', OR = 'color:#e8ad2e', RJ = 'color:#ff5a5e';

@@ -50,7 +50,6 @@ CUSTOM.push(t => { if (peli) peli(t); });
 
 /* ---------- zona de arriba (y 140–930): pc(strip(Z, html, x, y, tamaño, clase), entra, sale antes del cierre) ---------- */
 pauseCard(ST, tP0, tP1 - .1); sfx('tick', tP0, 1);
-CUSTOM.push(P3D.pinceladas(ST, { desde: 5, hasta: frase(0).t0 - .3 }));   // arcos de pincel en las 4 esquinas; ← hasta: frase del cierre
 
 finish({
   EN, tOut: frase(0).t0,                              // ← frase «¿Qué tema quieres ver resuelto?»
