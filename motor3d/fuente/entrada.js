@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as PER from './personaje3d.js';
 import * as KIT from './kit3d.js';
 import * as CINE from './cine3d.js';
+import * as ACT from './actuacion3d.js';
 window.THREE = THREE;
 const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 let modelo = null;
@@ -21,4 +22,4 @@ async function reparto(def, P) {
 }
 /* los letreros 3D se dibujan con Poppins: esperar la fuente antes de crear el escenario (si no, salen en letra con serifa) */
 const fuentes = () => Promise.all([document.fonts.load('700 96px Poppins'), document.fonts.load('700 40px ArialX'), document.fonts.ready]);
-window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes }, PER, CINE, KIT);   // KIT al final: su crearPelicula decide entre toon y cine
+window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes }, PER, CINE, ACT, KIT);   // KIT al final: su crearPelicula decide entre toon y cine
