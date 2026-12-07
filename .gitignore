@@ -13,3 +13,9 @@ ejemplos/*/*.log
 ejemplos/*/frames/
 ejemplos/*/mix.wav
 ejemplos/*/r?.log
+motor3d/node_modules/
+motor3d/package-lock.json
+motor3d/p3d.js
+motor3d/modelos/
+ejemplos/*/cuadros/
+ejemplos/*/cuadro.jpg

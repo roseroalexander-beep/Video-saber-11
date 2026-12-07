@@ -28,6 +28,8 @@ bash motor/final.sh videos/01 audio01.mp3 salida/01-tema.mp4  # mezcla, MP4 y re
 | `ejemplos/reto2/` | Los 10 videos del Reto AlexRMate N.° 2 (28-nov-2026), probados: termómetro y día-noche, carrera que ordena datos, pilas de paquetes, prisma isométrico, tabla con cocientes, bloques de 10 %, plano cartesiano + piso isométrico, triángulo rectángulo y faro, barras que se nivelan (promedio), gráfica por tramos con globo |
 | `ejemplos/reto5/` | Los 10 videos en Película 3D del Reto AlexRMate N.° 5 (dic-2026): código y guion de rodaje de cada uno, y `LEEME.md` con cuál copiar según la pregunta |
 | `motor3d/ayudas/` | Ayudas para escribir un video 3D por partes: `com3d.js`, `comz.js`, `junta.sh`, `ver.sh`, `par.py`, `huecos.py` |
+| `ejemplos/vestuario-3d/` | Personaje 2 con ropa por oficio, lugar y clima: catálogo de 24 recetas y prueba de 10 s caminando y corriendo |
+| `retos/` | Generador de los Retos (PDF, Explicación 9:16 y Clase) con ilustraciones 3D; las preguntas y las claves no se suben (ver `retos/LEEME.md`) |
 | `videos/` | Trabajo de cada lote (no se sube: frames, audios y MP4 están en `.gitignore`) |
 
 ## Ayudantes de `engine.js` para escribir menos

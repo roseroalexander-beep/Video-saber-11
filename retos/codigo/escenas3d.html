@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0}#stage{position:relative;width:1500px;height:600px;overflow:hidden;background:#888}#ov{position:absolute;inset:0;z-index:5}
+.placa{position:absolute;left:24px;top:22px;background:#1F2A33;color:#fff;font:700 21px Poppins;padding:9px 18px 8px;border-radius:7px;letter-spacing:.4px;box-shadow:0 3px 9px rgba(0,0,0,.28)}
+.globo{position:absolute;background:#fff;color:#1F2A33;font:700 29px/1.15 Poppins;padding:13px 24px 12px;border-radius:18px;white-space:nowrap}</style></head><body><div id="stage"><div id="cine"></div><div id="ov"></div></div>
+<script src="../motor3d/modelos/xbot.js"></script><script src="../motor3d/p3d.js"></script><script src="grabado.js"></script><script src="kit_escenas3d.js"></script><script src="accesorios3d.js"></script><script src="escenas3d_1.js"></script><script src="escenas3d_2.js"></script><script>
+(async()=>{const q=new URLSearchParams(location.search);await P3D.fuentes().catch(()=>{});await escena3d(+q.get('n'),q.get('m')==='b'?1:0,+(q.get('k')||1.6));window.LISTO=1;})().catch(e=>{console.log('ERR',e.stack);window.LISTO=1});
+</script></body></html>
