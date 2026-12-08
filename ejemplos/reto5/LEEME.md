@@ -2,7 +2,11 @@
 
 Cada carpeta trae `video.js` (código completo del video) y `rodaje.md` (guion interno de la película: premisa con reloj, reparto, escala exacta y planos). No hay audios, `data.js`, fotogramas ni MP4.
 
-**Idea que mejor funcionó:** la película no ilustra la matemática, la **demuestra** con cantidades exactas. Cada pieza de abajo vale algo (1 bloque = 1 minuto, 1 vidrio = 1 %, 1 persona = 20 pasajeros), se mueve a la vez que la gráfica de arriba, y los descartes usan las mismas piezas.
+**Antes de copiar (regla de Alex del 7-dic-2026):** en estos 10 videos la película de abajo repite la gráfica, los números o las opciones que están arriba. **Eso ya no se hace.** Arriba va el proceso matemático; abajo, la película del contexto; y nunca muestran la misma información en el mismo cuadro.
+
+- De aquí se copian las **técnicas**: sets, cámara, luz, actuación, instancias y tarjetas de arriba. El reparto de pantalla no se copia.
+- Las escenas que demuestran una cuenta con cantidades exactas (1 bloque = 1 minuto, 1 vidrio = 1 %, 1 persona = 20 pasajeros) sirven solo **por turnos**: en uno o dos momentos del video, de 3 a 6 s, mientras la zona de arriba se despeja.
+- Durante los datos, las opciones, los pasos y los descartes, abajo sigue la historia: los personajes actúan, el problema avanza y el reloj corre.
 
 ## Cuál copiar según la pregunta
 | N.° | Tema | Historia | Sirve de modelo para |
@@ -31,6 +35,8 @@ Cada video se escribe en cuatro partes dentro de `videos/NN/partes/`: `a.js` (ca
 | `huecos.py ts.json audio.wav` | Segmentos de voz y silencios de 80 ms o más |
 
 ## Lecciones por video
+> Las lecciones que hablan de mover la película «a la vez que la gráfica de arriba» o de hacer los descartes con las mismas piezas quedaron reemplazadas por la regla de pantalla del 7-dic-2026.
+
 ### Lecciones (01 · cable aéreo)
 - La película debe **demostrar** la matemática con cantidades exactas (1 persona = 20 pasajeros; nubes a 11 m = eje en 1.100) y moverse a la vez que la gráfica de arriba. Es lo que mejor quedó.
 - Zona útil de la película: y 130 a 740 del lienzo de 945 (arriba desvanecido, abajo inglés, a veces en dos renglones). Objeto importante nunca debajo del inglés.

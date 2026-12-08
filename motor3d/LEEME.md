@@ -66,7 +66,7 @@ Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en u
   - Tarjeta de arriba = la misma ciudad vista desde arriba (plano cartesiano con manzanas de chaflán).
   - Primer video con la película a sangre y sin arcos de pincel (ahora es el formato fijo del motor, ver abajo).
 
-- `ejemplos/reto5`: los 10 videos del Reto 5, con una tabla de cuál copiar según el tipo de pregunta y las lecciones de cada uno (`ejemplos/reto5/LEEME.md`). Se escribieron por partes con las ayudas de `motor3d/ayudas/`.
+- `ejemplos/reto5`: los 10 videos del Reto 5, con una tabla de cuál copiar según el tipo de pregunta y las lecciones de cada uno (`ejemplos/reto5/LEEME.md`). Se escribieron por partes con las ayudas de `motor3d/ayudas/`. Se copian las técnicas, no el reparto de pantalla: desde el 7-dic-2026, arriba y abajo nunca muestran la misma información en el mismo cuadro.
 
 ## Actuación, luz por hora y piezas nuevas (`fuente/actuacion3d.js`, Reto 4, 6-dic-2026)
 Se llaman **después** de `per.pose(t)` y con el personaje ya colocado; `k` va de 0 a 1 para entrar y salir suave.
