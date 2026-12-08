@@ -55,6 +55,7 @@ EMO = {
   'amenaza': dict(p=[[(0, 'm'), (1, 'M7')], [(0, 'm'), (11, 'dm')]], bpm=100, esc='m', capas=['trem', 'latido', 'cuerdas_bajas'], mel='clarinete'),
   'alivio': dict(p=[[(8, 'M7'), (10, 'M'), (0, 'M9'), (5, 'M6')]], bpm=80, esc='M', capas=['cuerdas', 'piano', 'arpa_suelta'], mel='flauta'),
   'triunfo': dict(p=[[(0, 'M'), (5, 'M'), (9, 'm'), (7, 'M')], [(0, 'M'), (7, 'M'), (9, 'm'), (5, 'M')]], bpm=112, esc='M', capas=['rasgueo', 'bajo_pizz', 'cajon', 'cuerdas', 'semillas', 'arpa'], mel='quena'),
+  'humor': dict(p=[[(0, 'M6'), (9, 'm7'), (2, 'm7'), (7, 'd7')], [(0, 'M6'), (5, 'M6'), (2, 'd7'), (7, 'd7')]], bpm=116, esc='M', capas=['bajo_pizz', 'pulso_pizz', 'marimba', 'semillas'], mel='clarinete'),
   'cierre': dict(p=[[(0, 'M9'), (5, 'M7'), (7, 's4'), (0, 'M')]], bpm=104, esc='M', capas=['rasgueo', 'bajo_pizz', 'cajon', 'cuerdas', 'arpa'], mel='quena') }
 ESC = dict(M=[0, 2, 4, 7, 9], m=[0, 3, 5, 7, 10], d=[0, 2, 3, 5, 7, 9, 10])
 PAL = dict(andina={}, orquesta=dict(quena='flauta', ocarina='clarinete', rasgueo='arpa', cajon='tambor'), selva=dict(rasgueo='marimba', quena='ocarina'), laboratorio=dict(rasgueo='marimba', cajon='semillas', quena='vibrafono', arpa='vibra'))

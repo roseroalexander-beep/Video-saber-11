@@ -9,14 +9,15 @@ reparto.json: { "veronica": { "sexo": "m", "edad": 34, "origen": {"cau": .5, "as
 Ver VALORES abajo. Los datos (npm ara3d-data y el esqueleto de mpfb2) los trae setup3d.sh a motor3d/datos/."""
 import json, gzip, struct, sys, os, base64, io, hashlib
 import numpy as np
+from scipy.spatial import cKDTree
 from PIL import Image, ImageFilter, ImageDraw
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ); DT = os.environ.get('HUM_DATOS', os.path.join(AQ, '..', 'datos')); A = os.path.join(DT, 'ara3d-data', 'assets') + '/'
 VALORES = dict(sexo='h', edad=30, origen={'cau': .5, 'asi': .35, 'afr': .15}, musculo=.5, peso=.5, altura=.5, proporcion=.6, rostro={}, semilla=1, variacion=.35, piel=None, tono=1.0, ojos='darkbrown', ceja='eyebrow001', pestana='eyelashes02',
                pelo='short02', color='#1d1512', barba=None, nacimiento=.9, hombro_ini=-.1, labial=None, labial_fuerza=.55, rubor=0, ceja_fuerza=.85, ropa=None, ropa_color=None, zapatos='shoes02', zapatos_color=None, sombrero=None,
                # rostro real (rostro.py): caracter = fuerza de sexo, edad y origen; variacion = cuánto se aparta del promedio; rasgos = fuerza del diccionario «rostro»
-               real=True, caracter=1.2, rasgos=1.0, cabeza=1.0, croma=.84, ojeras=.2, lunares=3, pecas=0, barba_fuerza=1.0, ceja_grosor=1.0, ceja_densidad=1.0, pestana_largo=1.0, pestana_densidad=1.0, iris_r=.0059,
+               real=True, caracter=1.2, rasgos=1.0, cabeza=1.0, croma=.84, ojeras=.2, lunares=3, pecas=0, barba_fuerza=1.0, barba_largo=1.0, ceja_grosor=1.0, ceja_densidad=1.0, pestana_largo=1.0, pestana_densidad=1.0, iris_r=.0059,
                # cabello hebra por hebra (pelo.py): corto, lado, melena, suelto, bob, cola, recogido, rizado, afro. Con None se usa la malla de «pelo»
-               peinado=None, pelo_densidad=1.0, pelo_largo=1.0, rizo=1.0, raya=1.2, lado=1.0, entradas=.3, linea=0., raices=.85, mechones=1.0, tela=1.5, pelo_ajuste=None)
+               peinado=None, pelo_densidad=1.0, pelo_largo=1.0, rizo=1.0, gafas=None, gafas_color='#2a211c', aretes=None, raya=1.2, flequillo=0., lado=1.0, entradas=.3, linea=0., raices=.85, mechones=1.0, canas=0., arrugas=0., armonia=1.0, tela=1.5, pelo_ajuste=None)
 # gestos que se guardan como formas: nombre → unidades de MakeHuman
 UNI = {'parpadoI': {'eye-left-closure': 1}, 'parpadoD': {'eye-right-closure': 1}, 'ojosAbiertos': {'eye-left-opened-up': 1, 'eye-right-opened-up': 1}, 'ojosFinos': {'eye-left-slit': 1, 'eye-right-slit': 1},
        'cejasArriba': {'eyebrows-left-up': 1, 'eyebrows-right-up': 1}, 'cejasAbajo': {'eyebrows-left-down': 1, 'eyebrows-right-down': 1}, 'cejasPena': {'eyebrows-left-inner-up': 1, 'eyebrows-right-inner-up': 1}, 'cejasFuera': {'eyebrows-left-extern-up': 1, 'eyebrows-right-extern-up': 1},
@@ -93,7 +94,7 @@ def cuerpo(D, E):
     return V, R, G, ed
 def ajusta(V, q, m, dV=None):
     """posición de una prenda, el pelo o los ojos a partir de la malla del cuerpo"""
-    r = q['refs'].reshape(-1, 3); w = q['weights'].reshape(-1, 3); e = np.array([abs(V[a][i] - V[b][i]) / d for i, (a, b, d) in enumerate(m['scale'])])
+    r = q['refs'].reshape(-1, 3); w = q['weights'].reshape(-1, 3); e = np.array([abs(V[q_[0]][i] - V[q_[1]][i]) / q_[2] if q_ else 1. for i, q_ in enumerate(m['scale'] or [None] * 3)])
     p = (V[r] * w[..., None]).sum(1) + q['offsets'].reshape(-1, 3) * e; d = None if dV is None else (dV[r] * w[..., None]).sum(1); return p, d
 def caras(q):
     n = q['faceSizes'].astype(int); fv, fu = q['faceVerts'].astype(int), q['faceUVs'].astype(int); o = np.arange(len(n)) * 4 if len(fv) == 4 * len(n) else np.concatenate([[0], np.cumsum(n)]).astype(int)
@@ -129,7 +130,7 @@ def piel(E, R, G, ed, D, V):
         if w <= .01: continue
         a = np.asarray(im(f'skin_{E0}_{r}_{g}.jpg').convert('RGB').resize((2048, 2048)), np.float32) / 255; S = w * np.log(a + .02) if S is None else S + w * np.log(a + .02); t += w
     S = np.exp(S / t) - .02; S = np.clip(S, 0, 1) ** (1 / E['tono'] if E['tono'] > 0 else 1)
-    if E['real']: l = (S @ np.array([.3, .59, .11], np.float32))[..., None]; S = l + (S - l) * E['croma']            # piel menos anaranjada: el color cálido lo pone la luz
+    if E['real']: l = (S @ np.array([.3, .59, .11], np.float32))[..., None]; S = (l + (S - l) * E['croma']) * (np.array([.965, 1.012, 1.03], np.float32) if E['sexo'] != 'm' else 1)            # piel menos anaranjada: el color cálido lo pone la luz
     return Image.fromarray((np.clip(S, 0, 1) * 255).astype('u1'))
 def tinte(f, color, fu=1.0, res=None, plano=.0):
     """tiñe pelo o cejas: conserva la luz de cada mechón. plano 0–1 quita las manchas grandes de la textura (mechas, raíces oscuras)"""
@@ -218,8 +219,30 @@ def maquilla(E, sk, D, V, T, U, ph=None):
         h = np.asarray(g.filter(ImageFilter.GaussianBlur(.6)), np.float32)[..., None] / 255 * (.2 if tipo == 'sombra' else .92); b = m[..., None] * (.3 if tipo == 'sombra' else .5); c = hexa(E['color']) * (.9 + .25 * r.rand(n, n, 1)); a = a * (1 - b) + (a * .45 + c * .25) * b; a = a * (1 - h) + c * h
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1'))
 
+# menores de 18: ropa cubierta y propia de su edad, sin maquillaje. El programa no acepta otra
+ROPA_MENORES = ('female_casualsuit01', 'male_casualsuit01', 'male_casualsuit02', 'male_casualsuit03', 'male_casualsuit04', 'male_casualsuit05', 'male_casualsuit06', 'male_worksuit01')
+def segun_edad(E0):
+    """lo que cambia con los años cuando la ficha no lo dice: canas, arrugas, entradas, peso, cabello, ojeras, cejas"""
+    a = E0.get('edad', VALORES['edad']); h = E0.get('sexo', 'h') != 'm'
+    if a < 18:
+        if E0.get('ropa') not in (None,) + ROPA_MENORES: raise SystemExit(f"«{E0['ropa']}» no es ropa para {a} años. Usa una de: {', '.join(ROPA_MENORES)}")
+        E0 = dict(E0, labial=None, rubor=min(.25, E0.get('rubor', .15)), barba=None, ropa=E0.get('ropa') or 'male_casualsuit04')
+    t = lambda x, y: float(np.interp(a, x, y)); d = dict(arrugas=t([28, 36, 48, 62, 78], [0, .10, .40, .70, .92]), canas=t([32, 42, 52, 62, 74], [0, .07, .30, .68, .95]) * (1 if h else .85), ojeras=t([8, 18, 40, 65], [0, .15, .30, .35]), lunares=int(t([8, 25, 60], [1, 3, 7])), croma=t([8, 25, 50, 75], [.86, .84, .82, .78]),
+             entradas=(t([16, 28, 50, 70], [0, .3, .9, 1.3]) if h else .2), linea=(t([8, 15, 35, 55, 72], [-1.2, -1.1, -.35, .3, .9]) if h else t([8, 14, 60], [-.8, -.5, -.3])), pelo_densidad=t([8, 30, 60, 78], [1, 1, .92, .78]), musculo=t([8, 22, 45, 72], [.45, .5, .48, .34]), peso=t([8, 25, 48, 75], [.46, .46, .52, .50]), pestana_densidad=t([30, 70], [1, .65]), pestana_largo=t([8, 30, 70], [1.1, 1, .75]), caracter=1.2)
+    R = {}                                                                                            # con los años crecen orejas y nariz, se afinan los labios y se abolsan los ojos
+    if a > 40: k = min(1.2, (a - 40) / 32); R = {'ears/ear-scale': .20 * k, 'nose/nose-scale-vert': .05 * k, 'nose/nose-point-width': .10 * k, 'mouth/mouth-upperlip-volume': -.75 * k, 'mouth/mouth-lowerlip-volume': -.5 * k, 'eyes/eye-bag': .12 * k, 'eyes/eye-height2': -.10 * k, 'cheek/cheek-volume': .05 * k}
+    if a > 40 and not h: k = min(1.2, (a - 40) / 32); R.update({'eyebrows/eyebrows-trans': .55 * k, 'eyebrows/eyebrows-angle': .3 * k, 'eyes/eye-scale': .25 * k, 'chin/chin-width': -.35 * k, 'head/head-fat': -.25 * k})
+    if a < 13: k = min(1, (13 - a) / 5); R = {'cheek/cheek-volume': .12 * k, 'nose/nose-scale-depth': -.25 * k, 'chin/chin-prominent': -.2 * k, 'chin/chin-width': -.8 * k, 'neck/neck-scale-horiz': -.55 * k, 'neck/neck-scale-depth': -.35 * k, 'mouth/mouth-scale-horiz': -.5 * k, 'mouth/mouth-upperlip-volume': -.45 * k, 'mouth/mouth-lowerlip-volume': -.45 * k, 'eyes/eye-scale': .65 * k}
+    if 13 <= a < 18: R = {'neck/neck-scale-horiz': -.3, 'eyes/eye-scale': .2, 'chin/chin-width': -.25}
+    ar = E0.get('armonia', 1.0)                                                                       # todos se ven bien: en adultos, rasgos que favorecen; en niños y adolescentes solo salud y simetría, nada más
+    if a >= 18 and ar > 0:
+        F = {'eyes/eye-scale': .28, 'cheek/cheek-bones': .35, 'nose/nose-width3': -.25, 'nose/nose-point-width': -.2, 'mouth/mouth-upperlip-volume': .28, 'mouth/mouth-lowerlip-volume': .22, 'chin/chin-width': -.28, 'eyebrows/eyebrows-angle': .25} if not h else {'chin/chin-bones': .45, 'chin/chin-prominent': .3, 'cheek/cheek-bones': .4, 'cheek/cheek-volume': -.25, 'nose/nose-width3': -.2, 'eyes/eye-scale': .12, 'eyebrows/eyebrows-trans': -.2}
+        for k_, v_ in F.items(): R[k_] = R.get(k_, 0) + v_ * ar * (1 - .35 * min(1, max(0, a - 40) / 35))
+        d['entradas'] *= 1 - .5 * ar; d['linea'] *= 1 - .4 * ar if d['linea'] > 0 else 1; d['ojeras'] *= 1 - .55 * ar; d['arrugas'] *= 1 - .30 * ar; d['musculo'] += .06 * ar; d['peso'] -= .05 * ar
+    if 'proporcion' not in E0: d['proporcion'] = .6 + (.25 * ar if a >= 18 else 0)
+    r = dict(R, **(E0.get('rostro') or {})); return dict(d, **E0, rostro=r) if 'rostro' not in E0 else dict(d, **dict(E0, rostro=r))
 def persona(D, nom, E0, tex=2048):
-    E = dict(VALORES, **E0); V, R, G, ed = cuerpo(D, E) if not E['real'] else cuerpo(D, dict(E, variacion=0)); cab = None
+    E0 = segun_edad(E0) if E0.get('real', True) else E0; E = dict(VALORES, **E0); V, R, G, ed = cuerpo(D, E) if not E['real'] else cuerpo(D, dict(E, variacion=0)); cab = None
     if E['real']:
         import rostro as RO
         if not hasattr(D, 'ro'): D.ro = RO.Rostro(D, sys.modules[__name__])
@@ -242,11 +265,15 @@ def persona(D, nom, E0, tex=2048):
     if E['real']: V, Pc = D.ro.une(E, V, Pc)
     # cuerpo visible (lo que tapan la ropa y los zapatos se quita)
     cuerpo_n = 13380; tapa = np.zeros(len(V), bool); PZ = []; nb = int((D.fv.max(1) < cuerpo_n).sum()); fb = D.fv.max(1) < cuerpo_n
+    tela = []
     def pieza(tipo, f, mat, M=False, **x):
-        m, q = pack(A + f); p, _ = ajusta(V, q, m); T, Uq = tri(caras(q)); r = q['refs'].reshape(-1, 3); w = q['weights'].reshape(-1, 3); Wp = (W[r] * w[..., None]).sum(1); Wp = np.maximum(Wp, 0); Wp /= np.maximum(Wp.sum(1, keepdims=True), 1e-6); Wp = suaviza(Wp, T) if tipo == 'ropa' else Wp; mat = mat(T, Uq, q['uvs'].reshape(-1, 2), Wp) if callable(mat) else mat
+        m, q = pack(A + f); p, _ = ajusta(V, q, m); T, Uq = tri(caras(q))
+        if tipo == 'zapatos' and tela and tela[0][:, 1].min() < 1.6:                                     # la media y la caña quedan debajo del pantalón, sin asomarse por la tela
+            b = tela[0][tela[0][:, 1] < tela[0][:, 1].min() + 1.2]; h = np.array([b[k, 1].min() if len(k) else 99 for k in cKDTree(b[:, [0, 2]]).query_ball_point(p[:, [0, 2]], .45)]); k = ~(p[:, 1] > h + .14)[T].all(1); T, Uq = T[k], Uq[k]
+        r = q['refs'].reshape(-1, 3); w = q['weights'].reshape(-1, 3); Wp = (W[r] * w[..., None]).sum(1); Wp = np.maximum(Wp, 0); Wp /= np.maximum(Wp.sum(1, keepdims=True), 1e-6); Wp = suaviza(Wp, T) if tipo == 'ropa' else Wp; mat = mat(T, Uq, q['uvs'].reshape(-1, 2), Wp) if callable(mat) else mat
         F = {k: (d[r] * w[..., None]).sum(1) for k, d in U.items()} if M else None
         if len(q['deleteVerts']): tapa[q['deleteVerts']] = True
-        PZ.append((tipo, malla(p, T, Uq, q['uvs'].reshape(-1, 2), Wp, F), mat, x)); return p
+        PZ.append((tipo, malla(p, T, Uq, q['uvs'].reshape(-1, 2), Wp, F), mat, x)); tela.append(p) if tipo == 'ropa' else None; return p
     c = cat['outfits'].get(E['ropa'])
     if c: pieza('ropa', c['file'], lambda T, Uq, uv, Wp: dict(map=uri(ropa_tex(c, E['ropa_color'], T, Uq, uv, Wp, D.hue), tex), normal=uri(im(c['material']['normal']), tex) if c['material'].get('normal') else None, rug=c['material']['roughness'], doble=True, mask=c['material']['alpha'] != 'opaque'))
     c = cat['shoes'].get(E['zapatos'])
