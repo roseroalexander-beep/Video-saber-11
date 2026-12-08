@@ -141,3 +141,52 @@ Hay 24 recetas listas: `ejemplos/vestuario-3d/catalogo.html`. Prueba caminando y
 
 **Cuidado con:** la falda, la bata y el delantal siguen a las piernas al caminar; al correr, mejor falda con vuelo o pantalón. Con telas blancas al sol, `expo` ≤ .95 y `P.comp.passes[1].strength` ≤ .15.
 **Para fotos grandes:** `crearPelicula(c, { atm, escala: 1.6, muestras: 4 })` (bordes suaves) y `P.grade.uniforms.uAb.value = .25` (menos franja de color en los bordes).
+
+## Arriba la matemática, abajo la película (regla de Alex, 7-dic-2026)
+1. Arriba y abajo **nunca** muestran la misma información en el mismo cuadro.
+2. Arriba va el proceso matemático: datos, tablas, gráficas, opciones, operaciones y resultados.
+3. Abajo va la película del contexto: personajes que actúan, el lugar, el problema, el reloj, el error y sus consecuencias. No repite el número, la tabla, las opciones ni la operación que esté arriba, ni siquiera en 3D, en etiquetas o en pantallas.
+4. **Por turnos:** en uno o dos momentos de 3 a 6 s, la película demuestra la cuenta con objetos de la historia, y entonces arriba se despeja.
+5. El guion de rodaje dice qué hay arriba y qué hay abajo en cada plano. Antes de renderizar se mira un cuadro cada 3 s (`ayudas/cada3.sh`).
+
+**Para cumplirla:**
+- Mientras la voz cuenta el contexto, arriba va la idea matemática que viene, nunca un dibujo del lugar.
+- Durante las opciones, la película sigue con su propia acción (una rana que salta por la mesa, un tucán que se roba una tira). La pausa congela algo en el aire.
+- La película tiene reloj propio (manecillas sin números, batería, sol que baja), 30 a 35 planos de 2 a 5 s, un error en cámara lenta con viñeta roja y un desenlace.
+
+## Escribir por partes: `pel.js` y `zon.js`
+`a.js` (atmósfera, datos verificados y tiempos de la voz), `b.js` (empieza con `//@PEL`: sets y utilería), `c.js` (reparto, escenas y planos) y `d.js` (empieza con `//@ZON`: zona de arriba, sonido y `finish`). `junta.sh NN` los une.
+
+**Película (`pel.js`)**
+- `nuevoSet('L', 0)` crea un lugar; `ESCENA.L = t => …` lo actúa; `PLANOS = [[t0, set, luz, posA, miraA, fovA, posB, miraB, fovB, { m, cara, near, t1 }], …]` en coordenadas del set.
+- `pon(per, x, z, ry, y, escala)`, `per.pose(t)`, `man(per, 'D' | 'I', punto, k, gesto)`, `cab(per)`, `W(x, y, z)`; `ACT.push(per)` y `POOLS.push(pool)`.
+- `EP(i, texto, x, y, z, color, K1(t, t0), escala)`: etiquetas, solo en los turnos.
+- `CFG = { ext, umbral, bloom, luces }` y `mezclaLuz = t => ({ … })` si la luz cambia durante la historia.
+
+**Zona de arriba (`zon.js`)**
+- `tira(html, y, tam, color, a, b)` y `carta(a, b, rot, y, alto)` (svg de 1040 de ancho).
+- Dentro de la tarjeta: `caja`, `num1`, `fra`, `equis`, `chulo`, `tablaG`. Opciones y respuesta: `opcZ`, `respZ`, `razones`.
+- `tenue(g, t, t0)` deja la pieza en gris claro hasta que la voz la dice: así la tarjeta nunca queda en blanco.
+
+**Control antes y después del render**
+
+| Cuándo | Comando | Qué muestra |
+|---|---|---|
+| Antes | `ayudas/cada3.sh NN dur` | Un cuadro cada 3 s: arriba y abajo no coinciden |
+| Antes | `ayudas/lupa.sh NN paso` | Solo la película, ampliada: manos vacías y objetos que flotan |
+| Antes | `ayudas/errores.sh NN dur` | Errores de JavaScript, también en los últimos segundos |
+| Después | `ayudas/qa.sh salida.mp4` | Hoja completa, volumen y tramos quietos (solo la pausa) |
+| Después | `ayudas/pelis.sh salida.mp4` | Solo la película: personajes sin cabeza, letreros cortados |
+
+**Lecciones**
+- La mano llega a unos 0,6 m del hombro. Con una mesa de por medio, el personaje va pegado al borde (z ≈ −0,62) y lo que toca va en z ≈ −0,1. Si no, el esfero o la taza quedan flotando.
+- Un personaje que mira a la cámara tiene su mano derecha (`'D'`) del lado de las x negativas. Si se cruzan los objetivos, cruza los brazos.
+- Un gesto con el pie o con la mano se filma con el cuerpo entero en cuadro. Un encuadre cerrado deja al personaje sin cabeza.
+- Lluvia, hojas y chispas: saltar las que estén a menos de 2 m de la cámara; si no, salen enormes.
+- Una lámpara o una linterna a menos de 1 m de una cara le aclara la piel: intensidad de 0,2 a 1,3.
+- De noche, los cerros y el agua necesitan azules medios, no negros; las ventanas encendidas dan el calor.
+- Los cielos que se mezclan con `mezclaLuz` llevan la misma cantidad de colores y las mismas posiciones; si no, el video falla en ese tramo.
+- Ninguna variable de `b.js` o `c.js` empieza con «t» seguida de mayúscula: taparía un tiempo de la voz.
+- Las etiquetas de un turno van por encima de las piezas o entre los grupos, nunca debajo, porque ahí va el inglés.
+
+Sonidos nuevos en `motor/mix.py`: `lluvia`, `trueno` y `gota`.
