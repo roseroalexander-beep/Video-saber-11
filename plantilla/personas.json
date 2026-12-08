@@ -1,0 +1,10 @@
+{
+  "ana": { "sexo": "m", "edad": 30, "semilla": 47, "caracter": 1.6, "variacion": 0.5, "tono": 0.8, "cabeza": 0.95, "origen": { "cau": 0.5, "asi": 0.4, "afr": 0.1 },
+    "peinado": "melena", "raya": 3.2, "rizo": 1.4, "mechones": 1.1, "linea": -0.5, "color": "#33211a", "ojos": "brown", "labial": "#9c4c4a", "labial_fuerza": 0.35, "rubor": 0.3,
+    "ropa": "male_casualsuit05", "ropa_color": { "arriba": "#d99f25", "abajo": "#252b40" }, "zapatos": "shoes03", "peso": 0.45,
+    "rostro": { "torso/torso-vshape": -0.9, "armslegs/l-upperarm-shoulder-muscle": -0.9, "armslegs/r-upperarm-shoulder-muscle": -0.9, "torso/torso-scale-horiz": -0.36 } },
+  "leo": { "sexo": "h", "edad": 25, "semilla": 52, "variacion": 0.6, "tono": 0.76, "cabeza": 0.95, "origen": { "cau": 0.55, "asi": 0.3, "afr": 0.15 },
+    "peinado": "corto", "color": "#241811", "ojos": "darkbrown", "barba": "sombra",
+    "ropa": "male_casualsuit04", "ropa_color": { "arriba": "#1f7a50", "abajo": "#33476a" }, "zapatos": "shoes05", "musculo": 0.45, "peso": 0.42,
+    "rostro": { "torso/torso-vshape": -0.6, "armslegs/l-upperarm-shoulder-muscle": -0.6, "armslegs/r-upperarm-shoulder-muscle": -0.6, "torso/torso-scale-horiz": -0.24 } }
+}

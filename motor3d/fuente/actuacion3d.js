@@ -41,7 +41,7 @@ export function agachar(per, k, baja = .5, inc = .5) { if (k <= 0) return; per.r
 /* la cabeza mira hacia un punto del mundo (con límite natural) */
 export function mirarA(per, T, k = 1) { if (k <= 0) return; const h = huesoEn(per, 'Head'), d = T.clone().sub(h), f = frenteDe(per), r = derechaDe(per);
   const yaw = cl(Math.atan2(d.dot(r), d.dot(f)), -1.0, 1.0) * k, pit = cl(Math.atan2(-d.y, Math.hypot(d.x, d.z)), -.5, .75) * k;
-  girarW(per, 'Neck', UP, -yaw * .45); girarW(per, 'Head', UP, -yaw * .5); const ax = r.clone().applyAxisAngle(UP, -yaw).negate(); girarW(per, 'Neck', ax, pit * .35); girarW(per, 'Head', ax, pit * .45); }
+  girarW(per, 'Neck', UP, -yaw * .45); girarW(per, 'Head', UP, -yaw * .5); const ax = r.clone().applyAxisAngle(UP, -yaw).negate(); girarW(per, 'Neck', ax, pit * .35); girarW(per, 'Head', ax, pit * .45); if (per.ojosA) per.ojosA(T, 1); }
 /* sostiene un papel con las dos manos a la altura del pecho; coloca «obj» entre las manos, inclinado hacia la cara. Devuelve el centro */
 export function sostener(per, k, obj, o = {}) { if (k <= 0) { if (obj) obj.visible = false; return null; } const f = frenteDe(per), r = derechaDe(per), p = huesoEn(per, 'Spine2'), ad = o.adelante ?? .36, al = o.alto ?? -.02, an = (o.ancho ?? .42) / 2;
   const c = p.clone().addScaledVector(f, ad).add(V3(0, al, 0)); mano(per, 'Right', c.clone().addScaledVector(r, an).add(V3(0, -.04, 0)), k); mano(per, 'Left', c.clone().addScaledVector(r, -an).add(V3(0, -.04, 0)), k);

@@ -18,4 +18,10 @@ mkdir -p datos; R=https://raw.githubusercontent.com
 if [ ! -d datos/ara3d-data ]; then T=$(mktemp -d); (cd "$T" && npm pack --silent --ignore-scripts ara3d-data@1.3.0 >/dev/null && tar xzf ara3d-data-1.3.0.tgz); mv "$T/package" datos/ara3d-data; fi
 for k in rig weights; do [ -f datos/$k.mixamo.json ] || curl -sSfL -o datos/$k.mixamo.json $R/makehumancommunity/mpfb2/master/src/mpfb/data/rigs/standard/$k.mixamo.json; done
 [ -f datos/base.obj ] || curl -sSfL -o datos/base.obj $R/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj
+# rostro real para primeros planos: ICT-FaceKit (MIT, USC Institute for Creative Technologies), solo datos. Queda en datos/ict.npz (17 MB)
+python3 -c "import cv2, scipy" 2>/dev/null || pip install -q --break-system-packages opencv-python-headless scipy
+if [ ! -f datos/ict.npz ]; then T=$(mktemp -d); git clone -q --depth 1 https://github.com/ICT-VGL/ICT-FaceKit.git "$T/ict" && python3 humano/ict_npz.py "$T/ict/FaceXModel" datos/ict.npz >/dev/null; fi
+# unos 70 movimientos cotidianos (sentarse, señalar, escribir en el tablero, montar en bicicleta…): ara3d (MIT, autorizado por Alex el 8-dic-2026) los pasa al esqueleto del motor
+if [ ! -f modelos/movimientos.js ]; then T=$(mktemp -d); (cd "$T" && npm pack --silent --ignore-scripts ara3d@0.26.0 >/dev/null && tar xzf ara3d-0.26.0.tgz)
+  ARA3D_DATA="$D/datos/ara3d-data/assets" ARA3D_CACHE="$T/cache" node "$T/package/dist/cli.js" export --model "$D/modelos/Xbot.glb" --animations "Everyday,Emotes,Interaction,Sitting & lying,Turns,Idle & stance,Locomotion,stumble_recover,jump,hit_front,ride_bicycle,ride_motorcycle,drive_car,sit_passenger,paddle_canoe,row_boat,ladder_up,ladder_down,soccer_shoot,soccer_pass,swim_freestyle,tread_water,ride_horse,drive_pickup" --out "$T/sal" >/dev/null && python3 humano/movimientos.py "$T/sal/Xbot.glb" modelos/Xbot.glb modelos/movimientos.js >/dev/null; fi
 echo "Película 3D lista: $D/p3d.js + modelos/xbot.js"
