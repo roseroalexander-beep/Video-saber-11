@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""efectos.py · Sonidos de la película y de la matemática.
+   Película: grabaciones reales CC0 (bus, pájaros, pasos, viento, perro, teclado…) recortadas, con distancia, sala y lado.
+   Matemática: notas en el mismo acorde de la música. Más alto = número mayor; una suma sube; un resultado resuelve; un error cae."""
+import subprocess, numpy as np
+from scipy.signal import butter, sosfilt, sosfiltfilt
+from musica import SR, Muestrario, pon, eco, sala, ESC
+def fil(x, lo=None, hi=None, o=2):
+    if lo: x = sosfilt(butter(o, lo, 'high', fs=SR, output='sos'), x, axis=0)
+    if hi and hi < SR / 2 - 100: x = sosfilt(butter(o, hi, 'low', fs=SR, output='sos'), x, axis=0)
+    return x
+def orilla(x, a=.005, b=.05):
+    x = x.copy(); n, m = min(len(x), int(a * SR)), min(len(x), int(b * SR)); x[:n] *= np.linspace(0, 1, n)[:, None]; x[-m:] *= np.linspace(1, 0, m)[:, None]; return x
+def ruido(r, d): return np.stack([r.normal(0, 1, int(d * SR)) for _ in (0, 1)], 1)
+class Efectos:
+    def __init__(s, S, sem=5): s.S = S; s.r = np.random.default_rng(sem); s.M = {}; s.usa = set()
+    def real(s, k, a=0., b=None, tono=1., lo=None, hi=None, ent=.005, sal=.06, niv=.12):
+        """trozo de una grabación real: a–b en segundos, con otro tono si hace falta"""
+        s.usa.add(k)
+        if k not in s.M: r = subprocess.run(['ffmpeg', '-v', 'error', '-i', s.S.I['fx'][k]['f'], '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout; s.M[k] = np.frombuffer(r, np.float32).reshape(-1, 2).copy()
+        x = s.M[k][int(a * SR):int(b * SR) if b else None]
+        if tono != 1: i = np.arange(int(len(x) / tono) - 1) * tono; x = np.stack([np.interp(i, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
+        x = orilla(fil(x - x.mean(0), lo, hi), ent, sal); n = min(len(x) - 1, int(.15 * SR)); e = np.sqrt(np.convolve((x ** 2).mean(1), np.ones(n) / n, 'valid')[::100].max() + 1e-9); return x * (niv / e)
+    def largo(s, k, dur, a=.3, b=None, **q):
+        """grabación repetida con empalmes para ambientes"""
+        x = s.real(k, a, b, ent=.4, sal=.4, **q); c = int(.4 * SR); y = np.zeros((int(dur * SR) + len(x), 2)); i = 0
+        while i < dur * SR: z = x if s.r.random() < .5 else x[:, ::-1]; y[i:i + len(x)] += z; i += len(x) - c
+        return y[:int(dur * SR)]
+    def lejos(s, x, d): return fil(x, None, 14000 / (1 + 1.6 * d)) / (1 + d)
+    # ------------------------------ ambientes: el aire del lugar ------------------------------
+    def ambiente(s, k, dur):
+        r = s.r; t = np.arange(int(dur * SR)) / SR; n = len(t); Y = np.zeros((n, 2)); ond = lambda f, g=.3: (1 - g + g * np.sin(2 * np.pi * f * t + r.random() * 6))[:, None]; rumor = lambda f, g: fil(ruido(r, dur)[:n], 35, f) * g * ond(.11)
+        if k == 'ciudad': Y += rumor(260, .10) + s.largo('wind', dur, 1.6, 5.5, hi=900) * .16 + s.lejos(s.largo('birds_1', dur), 3) * .9
+        if k == 'avenida': Y += rumor(420, .16) + s.largo('car_engine_1', dur, 3, 9, tono=.72, hi=1400) * .45 + s.largo('car_engine_2', dur, 2, 9, tono=.6, hi=900)[:, ::-1] * .4
+        if k == 'parque': Y += s.largo('birds_1', dur) * .75 + fil(ruido(r, dur)[:n], 1800, 6500) * .006 * ond(.23, .6) + rumor(180, .03)
+        if k == 'cabina': Y += rumor(160, .05) + (np.sin(2 * np.pi * 120 * t) * .0012)[:, None]
+        if k == 'barrio': Y += rumor(220, .05) + s.largo('wind', dur, 1.6, 5.5, hi=700) * .14 + s.lejos(s.largo('chicken_3', dur), 2.2) * .7 + s.lejos(s.largo('birds_1', dur), 4) * .8
+        if k == 'noche':
+            g = np.zeros(n)
+            for f, v in ((4150, .010), (4480, .007)): g += np.sin(2 * np.pi * f * t) * v * np.clip(np.sin(2 * np.pi * 17 * t), 0, 1) * (np.sin(2 * np.pi * (.9 + .13 * v * 100) * t + f) > -.1)
+            Y += rumor(150, .06) + np.stack([g, np.roll(g, 900)], 1)
+        if k == 'ventarron': Y += s.largo('wind', dur, 1.5, 5, tono=1.0) * .9 + s.largo('wind', dur, 1.2, 5, tono=1.35)[:, ::-1] * .5
+        return orilla(Y, min(.5, dur / 4), min(.6, dur / 4))
+    # ------------------------------ sucesos de la película ------------------------------
+    PUNTO = {'carrera', 'paso', 'puerta', 'ventana_golpe', 'ventana_cierra', 'metal', 'tictac', 'perro', 'gallina', 'latido', 'rele', 'boton', 'papel', 'pito'}
+    def suceso(s, e):
+        """el golpe del sonido cae en el instante exacto de la imagen"""
+        x = s.hace(e)
+        if e['k'] in s.PUNTO: v = np.convolve(np.abs(x).max(1), np.ones(90) / 90, 'same'); i = max(0, int(np.argmax(v > .35 * v.max())) - 260); x = x[i:].copy(); n = min(len(x), 130); x[:n] *= np.linspace(0, 1, n)[:, None]
+        return x
+    def hace(s, e):
+        k = e['k']; r = s.r; D = e.get('dur', 1.5)
+        if k == 'bus': d = e.get('dur', 2.6); n = int(d * SR); t = np.arange(n) / SR; x = s.largo('car_engine_2', d + .3, 1.5, 9, tono=.52, hi=2600)[:n] + .7 * s.largo('car_engine_3', d + .3, 2.5, 7, tono=.45, hi=900)[:n]; u = (t / d - .45) * 3; v = 1 / (1 + (u * 1.5) ** 2); do = np.cumsum(1 - .045 * np.tanh(u * 2)); x = np.stack([np.interp(do, np.arange(n), x[:, c]) for c in (0, 1)], 1); a = (np.tanh(u * 1.4) * e.get('dir', 1) + 1) * np.pi / 4; return orilla(x * v[:, None] * np.stack([np.cos(a), np.sin(a)], 1) * 1.5, .15, .3)
+        if k == 'freno_aire': n = int(.8 * SR); t = np.arange(n) / SR; return orilla(fil(ruido(r, .8)[:n], 1500, 7000) * (np.exp(-t * 5) * .05)[:, None], .01, .2)
+        if k == 'pito': return s.lejos(s.real('car_horn', .38, .95), 1.2)
+        if k == 'gallo': return s.lejos(s.real('rooster_2', 1.3, 3.6), 2.5) * 2
+        if k == 'campana': n = int(5 * SR); t = np.arange(n) / SR; y = sum(a * np.sin(2 * np.pi * 294 * f * t + f) * np.exp(-t * d) for f, a, d in ((.5, .5, .5), (1, 1, .7), (1.19, .7, .9), (1.5, .5, 1.1), (2, .8, 1.3), (2.51, .35, 1.9), (3.01, .25, 2.6), (4.1, .15, 4))); return s.lejos(orilla(np.stack([y, y], 1), .004, 1) * .05, 1.6) * 1.8
+        if k == 'paloma': n = int(.75 * SR); t = np.arange(n) / SR; f = 300 + 70 * np.sin(np.pi * t / .75) + 14 * np.sin(2 * np.pi * 26 * t); y = (np.sin(2 * np.pi * np.cumsum(f) / SR) + .25 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.sin(np.pi * t / .75) ** 1.3 * (.65 + .35 * np.sin(2 * np.pi * 26 * t)); return fil(np.stack([y, y], 1) * .08, 150, 1500)
+        if k == 'aleteo': a = e.get('a', .4); return s.real('birds_2', a, a + e.get('dur', 1.0), lo=250, ent=.03, sal=.3)
+        if k == 'carrera': o = [.1, .55, 1.2, 1.85][int(r.integers(4))]; return s.real('footsteps_running_1', o - .02, o + .2, tono=.94 + .12 * r.random(), lo=90)
+        if k == 'paso': o = [.55, 1.15, 1.7, 2.3, 2.85][int(r.integers(5))]; return s.real('footsteps_wood', o - .03, o + .28, tono=1.12 + .14 * r.random(), lo=110, hi=6000)
+        if k == 'puerta': return s.real('door_slam_2', .7, 1.7)
+        if k == 'ventana_golpe': return s.real('door_slam_3', 2.75, 4.2, tono=1.15)
+        if k == 'ventana_tiembla': return np.concatenate([s.S.golpe('madera', .5 + .3 * r.random(), j)[:int(.09 * SR)] * (1 - .2 * j) for j in range(4)]) * .6
+        if k == 'ventana_cierra': return s.real('door_slam_1', 5.0, 6.0, tono=1.1) * .9
+        if k == 'metal': return fil(s.real('impact_3', .02, .5, tono=1.5 + .5 * r.random()), 500)
+        if k == 'herramienta': return np.concatenate([s.real('keys_2', 3.35 + .02 * j, 3.45 + .02 * j, tono=1.2) * .7 for j in range(5)])
+        if k == 'teclado': a = e.get('a', .1); return s.real('typing_keyboard_2', a, a + D, lo=180)
+        if k == 'tictac': a = [.22, 1.22, 2.22][int(e.get('i', 0)) % 3]; return s.real('ticking_2', a, a + .35, tono=1 if int(e.get('i', 0)) % 2 else .9)
+        if k == 'microfono': n = int(.5 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * 95 * t) * np.exp(-t * 22) * .5 + np.sin(2 * np.pi * 2350 * t) * np.exp(-((t - .25) / .12) ** 2) * .012; return orilla(np.stack([y, y], 1))
+        if k == 'papel': return s.real(['paper_2', 'paper_3'][int(r.integers(2))], 0, None, tono=.85 + .35 * r.random(), lo=500)
+        if k == 'papel_arruga': return s.real('paper_1', .4, .4 + min(D, 2.2), lo=400)
+        if k == 'perro': a = e.get('a', .28); return s.real('dog_1', a, a + e.get('dur', 1.1))
+        if k == 'perro_lejos': return s.lejos(s.real('dog_bark', .15, 1.5), 2.4) * 2
+        if k == 'gallina': return s.real('chicken_2', .1, 1.5)
+        if k == 'latido': x = s.real('heartbeat', .02, .8, hi=320); return (x + .7 * fil(np.tanh(x * 9) / 5, 110, 500)) * .6
+        if k == 'rele': return s.real('mouse_click_3', .1, .3, tono=.6)
+        if k == 'boton': return np.concatenate([s.real('mouse_click_3', .1, .24, tono=.5), np.zeros((300, 2))]) + 0
+        if k == 'agarre': n = int(.35 * SR); t = np.arange(n) / SR; y = fil(ruido(r, .35)[:n], 250, 3200) * (np.exp(-t * 26) * .10)[:, None] + (np.sin(2 * np.pi * np.cumsum(np.linspace(150, 70, n)) / SR) * np.exp(-t * 16) * .22)[:, None]; return orilla(y, .002)
+        if k == 'palmada': n = int(.22 * SR); t = np.arange(n) / SR; return orilla(fil(ruido(r, .22)[:n], 700, 5200) * ((np.exp(-t * 60) + .35 * np.exp(-t * 18)) * .13)[:, None], .001, .05)
+        if k == 'aire': return s.real('whoosh_1', 0, None, tono=.9 + .3 * r.random(), hi=5200)
+        if k == 'aire_hondo': return s.real('whoosh_deep', .1, 2.6)
+        if k == 'apaga': n = int(1.6 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * np.cumsum(70 + 180 * np.exp(-t * 4)) / SR) * np.exp(-t * 2.2) * .22; return orilla(np.stack([y, y], 1), .01, .3)
+        if k == 'enciende': n = int(.5 * SR); t = np.arange(n) / SR; y = (np.sin(2 * np.pi * 880 * t) * (t < .09) + np.sin(2 * np.pi * 1320 * t) * ((t >= .11) & (t < .24))) * .05; return orilla(fil(np.stack([y, y], 1), None, 5000), .004, .1)
+        if k in s.S.I['fx']: return s.real(k, e.get('a', 0), e.get('b'), tono=e.get('tono', 1))
+        raise SystemExit('efectos: no existe el sonido ' + k)
+class Matematica:
+    """sonidos afinados con la música"""
+    def __init__(s, M): s.M, s.S = M, M.S
+    def esc(s, t, lo, hi): A = s.M.en(t); e = ESC['M' if A[5] == 'M' else 'm']; return [m for m in range(lo, hi + 1) if (m - s.M.ton) % 12 in e]
+    def toca(s, D, e):
+        t, k, v = e['t'], e['k'], e.get('v', 1); A = s.M.en(t); n = lambda ins, m, d=.4, u=.55, dt=0., g=.4, p=0., rel=.7: pon(D, s.S.nota(ins, m, d, u, 0, rel, False), t + dt, g * v, p); ac = lambda lo, hi: sorted({c + 12 * o for c in A[4] for o in range(2, 9) if lo <= c + 12 * o <= hi}); P = s.esc(t, 58, 98)
+        if k == 'dato': n('arpa', ac(60, 76)[0], g=.45); n('arpa', ac(66, 84)[-1], dt=.07, g=.35)
+        elif k == 'valor':   # más alto suena el número mayor
+            u = (e['x'] - e['lo']) / (e['hi'] - e['lo']); Z = s.esc(t, 60, 88); m = Z[int(round(np.clip(u, 0, 1) * (len(Z) - 1)))]; n('vibrafono', m, .8, .6, g=.5, rel=1.2); n('marimba', m, .3, .5, g=.35)
+        elif k == 'cuenta':   # n objetos: n notas que suben
+            for j in range(e['n']): n('marimba', P[min(len(P) - 1, int(j * e.get('sube', .6)))], .12, .4, j * e.get('paso', .035), .24, -.5 + j / e['n'], .2)
+        elif k == 'opera': pon(D, s.S.golpe('madera', .5, 1), t, .35 * v); n('violines_pizz', ac(60, 72)[0], .2, .5, g=.36); n('violines_pizz', ac(64, 79)[-1], .2, .5, .13, .36)
+        elif k == 'parcial': n('vibrafono', ac(62, 74)[-1], .7, .55, g=.45, rel=1.); n('vibrafono', ac(70, 86)[-1], .7, .55, .09, .4, rel=1.)
+        elif k == 'suma': [n('arpa', m, .5, .55, j * .07, .42, -.3 + .15 * j, 1.) for j, m in enumerate(ac(60, 84)[:5])]
+        elif k == 'resultado': [n('arpa', m, .8, .6, j * .05, .4, -.4 + .2 * j, 1.4) for j, m in enumerate(ac(58, 82)[:6])]; n('vibrafono', ac(72, 86)[-1], 1.2, .6, .28, .5, rel=1.6); n('campanitas', ac(84, 98)[0], 1., .5, .3, .5, .2, 1.4)
+        elif k == 'opcion': pon(D, s.S.golpe('madera', .5, 2 + e.get('i', 0)), t, .4 * v); n('violines_pizz', P[2 + 2 * e.get('i', 0)], .25, .55, g=.42)
+        elif k == 'error': b = A[3] + 12; n('chelos_pizz', b + 6, .2, .6, g=.5); n('chelos_pizz', b + 1, .3, .6, .13, .55); n('clarinete', b + 13 if b + 13 > 50 else 52, .3, .4, .13, .2)
+        elif k == 'descarta': n('violines_pizz', P[6], .15, .5, g=.36); n('violines_pizz', P[3], .15, .5, .11, .36); n('chelos_pizz', A[3] + 12, .3, .5, .22, .4)
+        elif k == 'acierto': g = s.M.g[:4]; E = ESC['M']; Z = [s.M.ton + 12 + E[x % 5] + 12 * (x // 5) for x in (*g[:3], 5)]; [n('vibrafono', m + 12 * (m < 65), .6, .65, j * .12, .5, 0, 1.2) for j, m in enumerate(Z)]; n('campanitas', max(80, Z[-1] + 12), 1.2, .6, .36, .7, .2, 1.6); [n('arpa', m, .8, .6, .36 + j * .03, .35, rel=1.4) for j, m in enumerate(ac(58, 80)[:5])]
+        elif k == 'onda':   # la altura de la onda es el volumen del sonido
+            d = e.get('dur', 1.6); N = int(d * SR); x = np.arange(N) / SR; a = e['alto']; y = np.sin(2 * np.pi * (s.f(A[3] + 24)) * x) * (.5 + .5 * np.sin(2 * np.pi * e.get('vel', 2.2) * x - 1.57)) * a * .10; y += .3 * np.sin(2 * np.pi * s.f(A[3] + 36) * x) * a * .05; pon(D, orilla(np.stack([y, y], 1), .1, .3), t, v)
+        elif k == 'salta': [n('marimba', P[(3 + 5 * j) % 11], .15, .55, j * e.get('paso', .13), .4, -.6 + 1.2 * j / max(1, e['n'] - 1), .25) for j in range(e['n'])]
+        elif k == 'luces': [n('campanitas', max(79, P[(j * 3) % len(P)]), .5, .35, j * e.get('paso', .06), .3, -.6 + 1.2 * ((j * 7) % 10) / 10, .9) for j in range(e['n'])]
+        elif k == 'aparece': pon(D, s.M.fx.real('paper_2', 0, None, tono=1.25, lo=900), t, .16 * v)
+        elif k == 'invita': n('kalimba', ac(62, 82)[-2], .5, .5, g=.45); n('kalimba', ac(62, 82)[-1], .5, .5, .1, .45)
+        else: raise SystemExit('matemática: no existe ' + k)
+    f = staticmethod(lambda m: 440 * 2 ** ((m - 69) / 12))
