@@ -8,6 +8,14 @@ import * as CINE from './cine3d.js';
 import * as ACT from './actuacion3d.js';
 import * as PE2 from './persona3d.js';
 import { VESTUARIO3D } from './vestuario3d.js';
+import * as HUM from './humano3d.js';
+import * as MTR from './materia3d.js';
+import * as CIU from './ciudad3d.js';
+import * as PLA from './plantas3d.js';
+import * as LUZ from './luz3d.js';
+import * as LUG from './lugares3d.js';
+import * as ANI from './animales3d.js';
+import * as INT from './interiores3d.js';
 window.THREE = THREE;
 const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 let modelo = null;
@@ -25,4 +33,4 @@ async function reparto(def, P) {
 }
 /* los letreros 3D se dibujan con Poppins: esperar la fuente antes de crear el escenario (si no, salen en letra con serifa) */
 const fuentes = () => Promise.all([document.fonts.load('700 96px Poppins'), document.fonts.load('700 40px ArialX'), document.fonts.ready]);
-window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes, VESTUARIO3D }, PER, PE2, CINE, ACT, KIT);   // KIT al final: su crearPelicula decide entre toon y cine
+window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes, VESTUARIO3D, ciu: CIU, mtr: MTR, pla: PLA, luz: LUZ, lug: LUG, ani: ANI, int: INT }, PER, PE2, HUM, CINE, ACT, KIT);   // KIT al final: su crearPelicula decide entre toon y cine

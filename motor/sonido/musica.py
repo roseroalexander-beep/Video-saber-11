@@ -190,7 +190,7 @@ class Musica:
         for a, b in V:
             if a - c > .46: H.append((c + .04, a - .02))
             c = max(c, b)
-        H.append((c + .05, s.dur - .2)); s.huecos = H; k = 0
+        H.append((c + .05, s.dur - .2)); C = sorted({e['a'] for e in s.P['escenas']}); H = [(max(a, x), min(b, y)) for a, b in H for x, y in zip(C, C[1:] + [s.dur]) if min(b, y) - max(a, x) > .4] if not V else H; s.huecos = H; k = 0
         for a, b in H:
             e = next((e for e in s.P['escenas'] if e['a'] <= (a + b) / 2 < e['b']), None)
             if not e or e.get('sin_melodia'): continue
