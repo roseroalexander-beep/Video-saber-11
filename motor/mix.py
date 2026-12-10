@@ -34,6 +34,13 @@ S['carrera'] = (lp(rng.normal(0, 1, n), 1900) * np.exp(-tt / .03) * 3 + np.sin(2
 n = int(.7 * SR); tt = np.arange(n) / SR; S['metal'] = sum(np.sin(2 * np.pi * f * tt + k) for k, f in enumerate([1210, 1730, 2380, 3150])) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 14 * tt))) * np.sin(np.pi * tt / tt[-1]) * .015
 n = int(1.2 * SR); tt = np.arange(n) / SR; S['campana'] = sum((np.sin(2 * np.pi * f * tt) + .3 * np.sin(4 * np.pi * f * tt)) * np.exp(-(tt - d) / .35) * (tt >= d) for f, d in [(659.3, 0), (987.8, .18)]) * .06
 n = int(.02 * SR); S['tac'] = bp(rng.normal(0, 1, n), 1500, 5000) * env(n, .0005, .015) * .12
+# Reto 4 (dic-2026): motor encendido, viento largo del desierto, clavar en la tierra, pitido de aparato
+n = int(2.0 * SR); tt = np.arange(n) / SR; S['motor'] = lp(np.sign(np.sin(2 * np.pi * 43 * tt)) * .6 + np.sin(2 * np.pi * 86 * tt) * .4 + rng.normal(0, .5, n), 260) * (.8 + .2 * np.sin(2 * np.pi * 11 * tt)) * env(n, .25, .4) * .20
+n = int(3.2 * SR); tt = np.arange(n) / SR; S['viento'] = bp(rng.normal(0, 1, n), 180, 900) * (.6 + .4 * np.sin(2 * np.pi * .45 * tt)) * env(n, .9, 1.2) * .10
+n = int(.35 * SR); tt = np.arange(n) / SR; S['clavar'] = (lp(rng.normal(0, 1, n), 900) * np.exp(-tt * 16) * 1.3 + np.sin(2 * np.pi * 70 * tt) * np.exp(-tt * 14)) * .32
+n = int(.14 * SR); tt = np.arange(n) / SR; S['bip'] = np.sin(2 * np.pi * 1760 * tt) * env(n, .005, .05) * .07
+n = int(.9 * SR); tt = np.arange(n) / SR; S['alarma'] = (np.sin(2 * np.pi * 880 * tt) * (tt < .42) + np.sin(2 * np.pi * 660 * tt) * (tt >= .42)) * env(n, .01, .08) * .07
+n = int(.07 * SR); tt = np.arange(n) / SR; S['tecla'] = (bp(rng.normal(0, 1, n), 1200, 5200) * np.exp(-tt * 70) + np.sin(2 * np.pi * 190 * tt) * np.exp(-tt * 60)) * .16
 fx = np.zeros((N, 2))
 for e in cfg['sfx']:
     k = e['k']

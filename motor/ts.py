@@ -41,7 +41,7 @@ rec = sherpa_onnx.OfflineRecognizer.from_whisper(
 segs = []
 for a, b in T:
     i0, i1 = max(0, int((a - .12) * sr)), min(len(x), int((b + .12) * sr))
-    s = rec.create_stream(); s.accept_waveform(sr, x[i0:i1]); rec.decode_stream(s)
+    s = rec.create_stream(); s.set_option('max_tokens_per_second', '20'); s.accept_waveform(sr, x[i0:i1]); rec.decode_stream(s)
     t = s.result.text.strip()
     if t: segs.append([round(a, 3), round(b, 3), t])
 os.remove(tmp)

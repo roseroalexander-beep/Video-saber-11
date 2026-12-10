@@ -37,7 +37,7 @@ function segmento(v, r0, r1, color, borde) {
 const oscuro = (c, k) => new THREE.Color(c).multiplyScalar(k);
 
 /* asp = { piel, pelo, peinado, cuerpo: 'h'|'m', camisa, pantalon, zapatos, mangaLarga, delantal, chaleco, bolso (mochila),
-           barba, gafas, gorra, escala, semilla }   (piel y pelo con nombre de PIEL / PELO o en hex) */
+           barba, gafas, gorra, sombrero (ala ancha, con cinta), bata (color), estetoscopio, escala, semilla }   (piel y pelo con nombre de PIEL / PELO o en hex) */
 export function crearPersonaje(gltf, asp) {
   if (!asp.pelo) throw new Error('personaje3d: falta el color de pelo (negro, castano, castanoClaro o rubio)');
   if (!asp.piel) throw new Error('personaje3d: falta el tono de piel (clara, media, triguena, morena u oscura)');
@@ -67,6 +67,10 @@ export function crearPersonaje(gltf, asp) {
   if (asp.chaleco) { const v = pieza(new THREE.CylinderGeometry(17.2 * k, 16.6 * k, 34, 24, 1, true, Math.PI * .12, Math.PI * 1.76), asp.chaleco, 0);
     v.children[0].material = toonNuevo({ color: asp.chaleco, side: THREE.DoubleSide }); v.position.set(0, 14, 0); pega('Spine1', v); }
   pega('Neck', segmento(hijo('Head'), 5.5 * k, 5 * k, skin));
+  if (asp.bata) {   // bata larga abierta adelante, con solapas; va con camisa del mismo color y mangaLarga
+    const mb = toonNuevo({ color: asp.bata, side: THREE.DoubleSide }), f = pieza(new THREE.CylinderGeometry(17.4 * k, 23 * k, 52, 28, 1, true, Math.PI * .07, Math.PI * 1.86), asp.bata, 0); f.children[0].material = mb; f.scale.z = .84; f.position.set(0, -20, 0); pega('Hips', f);
+    for (const x of [-1, 1]) { const so = pieza(new THREE.BoxGeometry(5, 24, 1), oscuro(asp.bata, .9), 0); so.position.set(x * 5.2 * k, 5, 13.4 * k); so.rotation.set(-.12, 0, x * .24); pega('Spine2', so); const bo = pieza(new THREE.BoxGeometry(9, 10, .8), oscuro(asp.bata, .93), 0); bo.position.set(x * 11 * k, -16, 15.5); bo.rotation.y = x * .5; pega('Hips', bo); } }
+  if (asp.estetoscopio) { const me = toon('#20242c', .4), t1 = new THREE.Mesh(new THREE.TorusGeometry(9.5 * k, .9, 8, 26, Math.PI * 1.25), me); t1.rotation.set(1.25, 0, -Math.PI * .125 + Math.PI); t1.position.set(0, 14, 2); pega('Spine2', t1); const t2 = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 20, 8), me); t2.position.set(7.2 * k, 3, 14.6 * k); pega('Spine2', t2); const d = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 1.4, 16), toon('#b9bec6', .25)); d.rotation.x = Math.PI / 2; d.position.set(7.2 * k, -7.5, 15 * k); pega('Spine2', d); }
   // brazos y piernas
   for (const s of ['Left', 'Right']) {
     pega(s + 'Shoulder', segmento(hijo(s + 'Arm'), 6.5 * k, 6.2 * k, cam));
@@ -113,6 +117,11 @@ export function crearPersonaje(gltf, asp) {
     const atras = pieza(new THREE.CapsuleGeometry(R * .62, R * 1.4, 6, 16), hair); atras.scale.set(1.25, 1, .55); atras.position.set(0, -R * .55, -R * .42); F.add(atras);
     for (const x of [-1, 1]) { const l = pieza(new THREE.CapsuleGeometry(R * .2, R * 1.1, 6, 12), hair, .4); l.position.set(x * R * .82, -R * .55, -R * .05); l.rotation.z = x * .08; F.add(l); }
   }
+  if (asp.gorra || asp.sombrero) { fleq.visible = false; cas.scale.multiplyScalar(.97); }   // el flequillo se salía por la tela (manchas oscuras en la gorra)
+  if (asp.sombrero) { const so = new THREE.Group(); so.position.set(0, R * .34, -R * .04); so.rotation.x = -.06; F.add(so);   // sombrero de campo de ala ancha (copa, cinta y ala)
+    const co = pieza(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI * .5), asp.sombrero); co.scale.set(R * 1.06, R * .98, R * 1.12); so.add(co);
+    const al = pieza(new THREE.CylinderGeometry(R * 1.72, R * 1.82, R * .07, 36), asp.sombrero, .2); al.scale.z = 1.06; al.position.y = R * .03; so.add(al);
+    const ci = pieza(new THREE.CylinderGeometry(R * 1.03, R * 1.09, R * .24, 32, 1, true), asp.cinta || '#C8102E', 0); ci.scale.z = 1.055; ci.position.y = R * .17; so.add(ci); }
   let cola = null;
   if (peinado === 'cola') { cola = new THREE.Group(); cola.position.set(0, R * .35, -R * .92); F.add(cola);
     const c = pieza(new THREE.CapsuleGeometry(R * .2, R * .9, 6, 12), hair, .4); c.position.y = -R * .55; cola.add(c);
@@ -133,12 +142,17 @@ export function crearPersonaje(gltf, asp) {
   gltf.animations.forEach(c => { const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); acc[c.name] = a; });
   const P = { raiz, huesos: B, cabeza: F, ojos, mixer, acc, tramos: [], habla: [], gestos: [], asp };
   /* pose del cuadro t: mezcla de movimientos + parpadeo + boca que habla (tramos P.habla = [[t0, t1], …]) + cejas (P.gestos = [[t0, t1, 'sorpresa'|'enojo'|'preocupacion'], …]) */
+  let limpia = null;
   P.pose = t => {
     const w = {}; for (const n in acc) w[n] = 0;
     for (const [n, a, b, f = .3, v = 1] of P.tramos) { if (!acc[n]) throw new Error('personaje3d: no existe el movimiento ' + n); const wi = Math.min(1, Math.max(0, (t - a + f) / f)) * Math.min(1, Math.max(0, (b - t + f) / f)); if (wi > 0) { w[n] = Math.max(w[n], wi); acc[n]._lt = (t - a + f) * v; } }
-    let s = 0; for (const n in w) s += w[n]; s = s || 1;
+    let s = 0; for (const n in w) s += w[n]; if (s < .02) { w.idle = 1; s = 1; acc.idle._lt = t; }   // hueco entre tramos: idle (sin peso, el personaje desaparecía)
     for (const n in acc) { const a = acc[n], d = a.getClip().duration; a.setEffectiveWeight(w[n] / s); if (w[n] > 0) a.time = ((a._lt % d) + d) % d; }
+    // la cinemática inversa (agachar, mano, mirarA) cambia huesos después del mezclador, y este no los reescribe si la pose no cambió
+    // (pausa, sad_pose): se restaura la pose limpia anterior antes de mezclar; si no, el cambio se acumula y el cuerpo se hunde
+    if (limpia) limpia.forEach(([b, p, q]) => { b.position.copy(p); b.quaternion.copy(q); });
     mixer.update(0);
+    if (!limpia) limpia = Object.values(B).map(b => [b, new THREE.Vector3(), new THREE.Quaternion()]); limpia.forEach(([b, p, q]) => { p.copy(b.position); q.copy(b.quaternion); });
     const bl = ((t + (asp.semilla || 0)) % 3.4) < .12; ojos.forEach(e => e.scale.y = bl ? .12 : 1);
     const hb = P.habla.some(([a, b]) => t >= a && t < b) && Math.sin(t * 22) > 0; boca.visible = !hb; bocaO.visible = hb;
     const g = (P.gestos.find(([a, b]) => t >= a && t < b) || [])[2]; const dy = g === 'sorpresa' ? R * .08 : g === 'enojo' ? -R * .05 : 0, rz = g === 'enojo' ? .35 : g === 'preocupacion' ? -.3 : 0;

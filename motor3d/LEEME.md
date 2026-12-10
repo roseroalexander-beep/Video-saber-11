@@ -66,6 +66,26 @@ Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en u
   - Tarjeta de arriba = la misma ciudad vista desde arriba (plano cartesiano con manzanas de chaflán).
   - Primer video con la película a sangre y sin arcos de pincel (ahora es el formato fijo del motor, ver abajo).
 
+## Actuación, luz por hora y piezas nuevas (`fuente/actuacion3d.js`, Reto 4, 6-dic-2026)
+Se llaman **después** de `per.pose(t)` y con el personaje ya colocado; `k` va de 0 a 1 para entrar y salir suave.
+
+| Función | Para qué |
+|---|---|
+| `mano(per, 'Right'\|'Left', V3, k)` | La mano llega exacta a un punto del mundo (perilla, tecla, palanca) |
+| `agachar(per, k, baja, inc)` · `inclinar(per, ang)` | Se agacha con los pies quietos · inclina el tronco |
+| `mirarA(per, V3, k)` | La cabeza mira un punto con límite natural |
+| `sostener(per, k, obj, {adelante, alto, ancho, sube})` | Papel, tableta o libreta entre las dos manos |
+| `soloBrazos(per, si)` | Insertos vistos desde los ojos del personaje: deja solo los brazos |
+| `crearLuz(P, estados)` → `L.mezcla({dia: .7, amanecer: .3}, x, z, mitad)` | Luz que cambia con la hora (cielo, sol, niebla y relleno) |
+| `pantalla(w, h)` → `.dib(clave, fn)`, `.tex` | Pantallas y papeles con texto que cambia |
+| `calor(P)` · `terreno(P, {alt, color})` · `ruido(sem)` · `cactus` · `camioneta` · `bocanadas` | Aire caliente, suelo erosionado, plantas, vehículo, humo y polvo |
+
+Reparto: opciones nuevas `sombrero` (con `cinta`), `bata` y `estetoscopio`. Sonidos nuevos en `mix.py`: `motor`, `viento`, `clavar`, `bip`, `alarma`, `tecla`.
+Subtítulos: `python3 motor/unir.py videos/NN` después de `nuevo.sh` une «Lunes:» con su dato para que no parpadee, e imprime el índice de frases.
+Arreglos: el cuerpo ya no se hunde en las pausas (la cinemática inversa se acumulaba), nadie desaparece si hay un hueco entre tramos y el flequillo no atraviesa la gorra.
+
+Código de referencia: `ejemplos/reto4/01` (desierto, luz por hora), `02` (hospital de noche) y `03` (torneo, 8 sets de interior, fichas en `InstancedMesh`). Traen `video.js` y `rodaje.md`, sin `data.js`: sirven para copiar sets, planos y la matemática de arriba, pero no se renderizan sin el audio y los tiempos de ese lote.
+
 ## API (window.P3D)
 | Función | Para qué |
 |---|---|

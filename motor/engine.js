@@ -207,6 +207,7 @@ function buildSubs(sents, EN, opts = {}) {
   const eblk = h('div', { class: 'eblk' }, esW), es = h('div', { class: 'es' }, eblk), inn = h('span', { class: 'in' }, es);
   const sblk = h('div', { class: 'sblk' }, enW), en = h('div', {}, sblk);
   outline(en, 6);
+  eblk.style.opacity = 0; sblk.style.opacity = 0;   // sin cápsula vacía si el primer cuadro cae en una pausa (render que se reanuda)
   // trozos de <= 44 caracteres
   const CH = [];
   sents.forEach((sn, i) => {
