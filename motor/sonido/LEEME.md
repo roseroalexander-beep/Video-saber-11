@@ -17,7 +17,7 @@ python3 motor/sonido/mezcla.py videos/NN voz.wav       # → videos/NN/mix.wav (
 | `musica.escenas` | `{a, b, emocion, fuerza}`: los límites son los cortes de la película; la música cambia ahí |
 | `musica.acentos` | `{t, tipo, fuerza}`: `sube` (platillo que crece hasta `t`), `golpe`, `sube_golpe`, `brillo` (arpa), `cae`, `cortina` |
 | `musica.nombre`, `semilla`, `tono`, `paleta` | el tema propio sale de la semilla (o del nombre). Paletas: `andina`, `orquesta`, `selva`, `laboratorio` |
-| `ambientes` | `{a, b, k, v}`: `ciudad`, `avenida`, `parque`, `cabina`, `barrio`, `noche`, `ventarron` |
+| `ambientes` | `{a, b, k, v}`: `ciudad`, `avenida`, `parque`, `cabina`, `barrio`, `noche`, `ventarron`, `tormenta`, `sala_tormenta`, `mar_calma`, `artico`, `laboratorio` |
 | `pelicula` | `{t, k, v, pan}`: el golpe del sonido cae en `t`. Nombres en `efectos.py`, o el nombre de cualquier efecto del banco |
 | `mate` | `{t, k, …}`: `dato`, `valor` (x, lo, hi), `cuenta` (n), `opera`, `parcial`, `suma`, `resultado`, `opcion` (i), `error`, `descarta`, `acierto`, `onda` (alto), `salta` (n), `luces` (n), `invita`, `aparece` |
 | `parlante` | `{a, b}`: música que sale de un aparato dentro de la historia |
@@ -26,6 +26,16 @@ python3 motor/sonido/mezcla.py videos/NN voz.wav       # → videos/NN/mix.wav (
 Emociones: `intriga`, `amanecer`, `ajetreo`, `calma`, `urgencia`, `trabajo`, `duda`, `tension`, `razona`, `descubre`, `misterio`, `amenaza`, `alivio`, `triunfo`, `humor` (pizzicato, marimba y clarinete), `cierre`.
 
 **El chiste necesita silencio**: la música se corta de golpe en el accidente (`vacios`, o una escena con `capas: []`), se oyen solo el ambiente y el detalle (la paloma, el picotazo), y vuelve con `humor` en la reacción. Risas: `laugh_1` (niño) y `laugh_crowd` (familia), bajas.
+
+## Sucesos de mar, tormenta y nieve (Reto 7)
+`trueno` (d = distancia), `ola` (rompe 0,5 s después de `t`), `motor_barco`, `bocina_barco`, `radar`, `crujido`, `bengala`, `rafaga`, `cable`, `nieve` (un paso), `helices`, `avion_pasa`, `puerta_acero`, `aire_frio`, `lapiz`, `resbala`, `caja`, `riego`.
+
+## Comprobar sin oír
+```bash
+python3 motor/sonido/niveles.py videos/NN niveles.png     # cada capa frente a la voz, escena por escena (después de mezcla.py --capas)
+python3 motor/sonido/sincro.py voz.wav video.mp4          # desfase de la voz: debe dar 0 ms en todo el video
+```
+El golpe de una escena de `tension` o `amenaza` en un silencio puede pasar la voz: bajar su `fuerza` hasta que ningún pico del fondo supere −17 dB.
 
 ## Cómo se cuida la voz
 - La melodía solo suena en los silencios del narrador.

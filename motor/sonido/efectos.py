@@ -44,9 +44,16 @@ class Efectos:
         if k == 'aguacero':   # aguacero: cortina densa, golpeteo en el zinc y retumbo grave
             c = (r.random(n) > .985) * r.normal(0, 1, n); Y += fil(ruido(r, dur)[:n], 300, 9500) * .07 * ond(.09, .25) + fil(np.stack([c, np.roll(c, 53)], 1), 900, 5000) * .22 + fil(ruido(r, dur)[:n], 30, 220) * .05
         if k == 'ventarron': Y += s.largo('wind', dur, 1.5, 5, tono=1.0) * .9 + s.largo('wind', dur, 1.2, 5, tono=1.35)[:, ::-1] * .5
+        oleaje = lambda f, g, p=2: np.clip(.5 + .5 * np.sin(2 * np.pi * f * t + r.random() * 6) + g * np.sin(2 * np.pi * f * 1.7 * t + r.random() * 6), .05, 1.4)[:, None] ** p
+        fuera = lambda: s.largo('wind', dur, 1.5, 4.6, tono=.92) * .55 * ond(.17, .45) + s.largo('wind', dur, 1.3, 4.4, tono=1.25)[:, ::-1] * .3 * ond(.09, .5) + s.largo('rain', dur, .5, 18, lo=900, hi=7500) * .30 + fil(ruido(r, dur)[:n], 60, 420) * .16 * oleaje(.21, .3) + s.largo('river_1', dur, .3, 9, hi=2600) * .30 * oleaje(.16, .35)
+        if k == 'tormenta': Y += fuera()
+        if k == 'sala_tormenta': Y += fil(fuera(), 60, 620) * .7 + s.largo('rain_1', dur, .3, 9.4, lo=500, hi=3200) * .10 + (np.sin(2 * np.pi * 120 * t) * .003 + np.sin(2 * np.pi * 180 * t) * .0012)[:, None]   # la tormenta detrás del vidrio y los equipos encendidos
+        if k == 'mar_calma': Y += fil(ruido(r, dur)[:n], 180, 1900) * .06 * oleaje(.11, .25, 3) + s.largo('river_1', dur, .3, 9, hi=1500) * .12 * oleaje(.09, .3) + s.largo('wind', dur, 1.6, 4.6, hi=700) * .07
+        if k == 'artico': Y += s.largo('wind', dur, 1.5, 4.6, tono=1.08, hi=1800) * .42 * ond(.12, .45) + s.largo('wind', dur, 1.4, 4.4, tono=1.6)[:, ::-1] * .12 * ond(.07, .6) + fil(ruido(r, dur)[:n], 2600, 7000) * .004 * ond(.2, .7)
+        if k == 'laboratorio': Y += rumor(240, .04) + fil(ruido(r, dur)[:n], 300, 2200) * .006 + (np.sin(2 * np.pi * 120 * t) * .0016)[:, None]
         return orilla(Y, min(.5, dur / 4), min(.6, dur / 4))
     # ------------------------------ sucesos de la película ------------------------------
-    PUNTO = {'carrera', 'paso', 'puerta', 'ventana_golpe', 'ventana_cierra', 'metal', 'tictac', 'perro', 'gallina', 'latido', 'rele', 'boton', 'papel', 'pito'}
+    PUNTO = {'carrera', 'paso', 'puerta', 'ventana_golpe', 'ventana_cierra', 'metal', 'tictac', 'perro', 'gallina', 'latido', 'rele', 'boton', 'papel', 'pito', 'trueno', 'cable', 'nieve', 'puerta_acero', 'caja'}
     def suceso(s, e):
         """el golpe del sonido cae en el instante exacto de la imagen"""
         x = s.hace(e)
@@ -86,6 +93,35 @@ class Efectos:
         if k == 'aire_hondo': return s.real('whoosh_deep', .1, 2.6)
         if k == 'apaga': n = int(1.6 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * np.cumsum(70 + 180 * np.exp(-t * 4)) / SR) * np.exp(-t * 2.2) * .22; return orilla(np.stack([y, y], 1), .01, .3)
         if k == 'enciende': n = int(.5 * SR); t = np.arange(n) / SR; y = (np.sin(2 * np.pi * 880 * t) * (t < .09) + np.sin(2 * np.pi * 1320 * t) * ((t >= .11) & (t < .24))) * .05; return orilla(fil(np.stack([y, y], 1), None, 5000), .004, .1)
+        # mar y tormenta
+        if k == 'trueno': c = int(e.get('i', 0)) % 2; x = s.real('thunder_2', 1.5, 7.6, tono=.95 + .12 * r.random(), lo=45, sal=2.2) if c else s.real('thunder', 1.3, 6.6, tono=.9 + .15 * r.random(), lo=45, sal=2.); return s.lejos(x, e.get('d', 1)) * 1.6
+        if k == 'ola': n = int(2.4 * SR); t = np.arange(n) / SR; g = np.where(t < .55, (t / .55) ** 2.2, np.exp(-(t - .55) * 2.1)); y = fil(ruido(r, 2.4)[:n], 110, 2300) * (g * .12)[:, None] + fil(ruido(r, 2.4)[:n], 45, 200) * (g * .25)[:, None]; pon(y, s.real('water_splash_1', 1.0, 2.6, tono=.8 + .2 * r.random(), lo=200, sal=.6), .46, .8, float(r.uniform(-.4, .4))); return orilla(y, .05, .5)
+        if k == 'motor_barco': n = int(D * SR); t = np.arange(n) / SR; x = s.largo('car_engine_2', D + .3, 1.5, 9, tono=.46, hi=1300)[:n] + .5 * s.largo('car_engine_3', D + .3, 2.5, 7, tono=.4, hi=700)[:n]; return orilla(x * (.72 + .28 * np.sin(2 * np.pi * 6.4 * t) ** 3)[:, None] * np.linspace(.8, 1.15, n)[:, None], .25, .45)
+        if k == 'sirena':   # sirena comunitaria: sube, sostiene y baja; dos bocinas con eco de montaña
+            n = int(D * SR); t = np.arange(n) / SR; sube = np.clip(t / 1.3, 0, 1); baja = np.clip((D - t) / 1.6, 0, 1); f = 180 + 440 * (sube ** .7) * (.55 + .45 * baja) + 6 * np.sin(2 * np.pi * 5.5 * t); ph = 2 * np.pi * np.cumsum(f) / SR; y = sum(np.sin(h * ph) / h ** 1.1 for h in (1, 2, 3, 4, 5, 6)); g = np.clip(t / .25, 0, 1) * baja; y = y * g * .05; e = np.zeros_like(y); d = int(.42 * SR); e[d:] += .35 * y[:-d]; d2 = int(.9 * SR); e[d2:] += .18 * y[:-d2]; return s.lejos(fil(np.stack([y + e, np.roll(y, 220) + e], 1), 120, 5200), 1.4) * 1.6
+        if k == 'bocina_barco': n = int(D * SR); t = np.arange(n) / SR; y = sum(a * np.sin(2 * np.pi * f * h * t + h) / h ** .8 for f, a in ((98, 1), (123.5, .8)) for h in (1, 2, 3, 4, 5)); g = np.clip(t / .18, 0, 1) * np.clip((D - t) / .5, 0, 1); return s.lejos(fil(np.stack([y, np.roll(y, 300)], 1) * g[:, None] * .04, 70, 1500), 1.5) * 1.8
+        if k == 'radar': n = int(.9 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * (1046 * t - 30 * t * t)) * np.exp(-t * 6.5) * np.clip(t / .006, 0, 1) * .05; return orilla(np.stack([y, np.roll(y, 500) * .8], 1), .004, .2)
+        if k == 'crujido': a = e.get('a', .05); return s.real('door_creak', a, a + D, tono=.42, hi=1500, ent=.1, sal=.3)
+        if k == 'bengala': return s.lejos(s.real('fire_1', .1, 3.2, tono=1.25, lo=160, ent=.02, sal=1.), 1.2) * 1.6
+        if k == 'rafaga': return s.real('wind', 1.2, 4.6, tono=1. + .2 * r.random(), ent=.3, sal=.8)
+        if k == 'cable': x = fil(s.real('impact_3', .02, 1.2, tono=.62), 120) ; y = np.zeros((int(1.5 * SR), 2)); pon(y, x, 0, 1); pon(y, s.real('door_creak', .1, .9, tono=.6, hi=2200, sal=.3), .12, .5); return orilla(y, .003, .3)
+        # nieve, avión y laboratorio
+        if k == 'nieve': o = [.2, 1.18, 1.98, 2.72, 3.5, 4.2, 4.95][int(r.integers(7))]; return s.real('footsteps_gravel', o, o + .36, tono=.82 + .12 * r.random(), lo=150, hi=5200)
+        if k == 'helices': n = int(D * SR); t = np.arange(n) / SR; x = s.largo('airplane_2', D + .3, 2.6, 7.2, hi=1800)[:n]; return orilla(x * (.7 + .3 * np.sin(2 * np.pi * 19 * t))[:, None], .4, .6)
+        if k == 'avion_pasa': return s.real('airplane_2', .8, .8 + min(8.6, e.get('dur', 8.6)), ent=.6, sal=min(1.5, e.get('dur', 8.6) * .3))
+        if k == 'puerta_acero': y = np.zeros((int(2.6 * SR), 2)); pon(y, s.real('impact_2', 0, 1.2, tono=.9, sal=.5), 0, .8); pon(y, fil(s.real('impact_3', .02, 1.4, tono=.7), 90), 0, .6); pon(y, s.real('door_creak', .05, 2., tono=.36, hi=1100, ent=.2, sal=.5), .25, .5); return orilla(y, .003, .4)
+        if k == 'aire_frio': n = int(2.2 * SR); t = np.arange(n) / SR; return orilla(fil(ruido(r, 2.2)[:n], 700, 6200) * ((1 - np.exp(-t * 14)) * np.exp(-t * 1.7) * .05)[:, None], .02, .5)
+        if k == 'lapiz':
+            y = np.zeros((int((D + .3) * SR), 2)); u = 0.
+            while u < D: m = int((.07 + .09 * r.random()) * SR); pon(y, fil(ruido(r, m / SR + .01)[:m], 1700, 6500) * np.sin(np.linspace(0, np.pi, m))[:, None] ** .6 * .05, u, .6 + .4 * r.random()); u += m / SR + .03 + .07 * r.random()
+            return y
+        if k == 'resbala': n = int(D * SR); t = np.arange(n) / SR; return orilla(fil(ruido(r, D)[:n], 450, 3600) * (np.sin(np.pi * np.clip(t / D, 0, 1) ** .7) * .07 * (.75 + .25 * np.sin(2 * np.pi * 23 * t)))[:, None], .03, .2)
+        if k == 'hz':   # nota pura de frecuencia exacta: f en hercios. Por encima de 20.000 Hz no suena nada
+            n = int(D * SR); t = np.arange(n) / SR; f = float(e.get('f', 440)); arm = [(1, 1.), (2, .28), (3, .12), (4, .05)] if f < 1500 else [(1, 1.)]
+            y = sum(a * np.sin(2 * np.pi * f * h * t) for h, a in arm if f * h < 19000) if f < 19000 else np.zeros(n)
+            y = y * np.minimum(1, t / .012) * np.exp(-t * e.get('cae', 2.2)) * .16 * (1 if f > 90 else 1.7) / (1 + max(0, f - 2500) / 2600); return orilla(np.stack([y, y], 1), .01, .12)
+        if k == 'caja': return s.real('door_slam_2', .72, 1.3, tono=1.35, lo=120)
+        if k == 'riego': return s.real('pouring_1', .1, min(2.7, .1 + D), tono=1.1, lo=350, ent=.15, sal=.5)
         # ---- tren eléctrico (Reto 9): el banco no trae trenes reales, se sintetizan con la física del sonido ----
         if k == 'tren':   # rodar: zumbido del motor que sube con la velocidad, golpes de las juntas de riel (cada 18 m) y retumbo; v0 → v1 km/h en dur s
             d = e.get('dur', 3.); n = int(d * SR); t = np.arange(n) / SR; v = np.interp(t, [0, d], [e.get('v0', 60), e.get('v1', 60)]) / 3.6; f = 90 + 11 * v; ph = 2 * np.pi * np.cumsum(f) / SR
@@ -118,8 +154,6 @@ class Efectos:
             d = e.get('dur', 2.); n = int(d * SR); t = np.arange(n) / SR; c = (r.random(n) > .985) * r.normal(0, 1, n) * (.5 + r.random(n)); y = fil(np.stack([c, np.roll(c, 23)], 1), 1800, 9000) * .25 + fil(ruido(r, d)[:n], 2500, 9000) * .012; g = np.minimum(1, t / .2) * np.minimum(1, (d - t) / .4); return y * g[:, None]
         if k == 'motor':   # motor pequeño del sinfín: zumbido grave con armónicos y traqueteo
             d = e.get('dur', 3.); n = int(d * SR); t = np.arange(n) / SR; f = 29 * (1 + .04 * np.minimum(1, t / .6)); ph = 2 * np.pi * np.cumsum(f) / SR; y = (np.sin(ph) * .5 + np.sin(2 * ph) * .35 + np.sin(3 * ph + .4) * .2 + np.sin(6 * ph) * .06) * .03 + fil(ruido(r, d)[:n], 80, 900)[:, 0] * .01 * (1 + np.sin(ph * 2)); g = np.minimum(1, t / .3) * np.minimum(1, (d - t) / .4); y = y * g; return np.stack([y, np.roll(y, 50)], 1)
-        if k == 'trueno':   # trueno lejano: chasquido apagado y retumbo largo
-            d = e.get('dur', 4.); n = int(d * SR); t = np.arange(n) / SR; y = fil(ruido(r, d)[:n], 25, 260)[:, 0] * (np.minimum(1, t / .25) * np.exp(-t * .9) * (1 + .6 * np.sin(2 * np.pi * 1.3 * t) ** 2)) * .5 + fil(ruido(r, d)[:n], 500, 3000)[:, 0] * np.exp(-t * 9) * .08; return orilla(np.stack([y, np.roll(y, 120)], 1), .02, .5)
         if k == 'gota':   # una gota gorda que pega en el sombrero
             n = int(.25 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * np.cumsum(1400 * np.exp(-t * 18) + 500) / SR) * np.exp(-t * 30) * .25 + fil(ruido(r, .25)[:n], 2000, 8000)[:, 0] * np.exp(-t * 80) * .1; return orilla(np.stack([y, y], 1), .001, .05)
         if k in s.S.I['fx']: return s.real(k, e.get('a', 0), e.get('b'), tono=e.get('tono', 1))

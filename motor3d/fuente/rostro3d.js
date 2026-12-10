@@ -126,7 +126,7 @@ export async function crearCabeza(d, esq, raiz, B, asp = {}) {
   /* tamaño de un pixel a 1 m: para que los pelos finos no parpadeen */
   A.lente = (cam, alto) => { const p = 2 * Math.tan(cam.fov * Math.PI / 360) / alto; [PZ.cejas, PZ.pestanas, ...(PZ.barba ? [PZ.barba] : []), ...(A.pelos || [])].forEach(m => { m.material.userData.u.px.value = p; }); };
   /* distancia a la cámara → cuántas hebras se dibujan (de lejos, menos y más gruesas) */
-  A.lejos = d => { const k = cl(1.25 / d, .22, 1), o = PZ.pelo; if (!o) return; const L = H.pelo, n = Math.round(L.n * k); o.geometry.setDrawRange(0, n * (L.m - 1) * 6); o.material.userData.u.gru.value = Math.min(2.2, 1 / Math.sqrt(k) * (k < 1 ? 1.15 : 1)); };
+  A.lejos = d => { const k = cl(1.25 / d, .22, .5), o = PZ.pelo; if (!o) return; const L = H.pelo, n = Math.round(L.n * k); o.geometry.setDrawRange(0, n * (L.m - 1) * 6); o.material.userData.u.gru.value = Math.min(2.2, 1 / Math.sqrt(k) * (k < 1 ? 1.15 : 1)); };
   A.pon({}, [[0, 0], [0, 0]]); return A; }
 
 /* ---------- la cabeza y el cuello también actúan: [inclina adelante, gira, ladea] en radianes ---------- */

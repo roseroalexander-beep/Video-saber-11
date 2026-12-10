@@ -18,7 +18,7 @@ if (90 - 25 !== 65 || .65 * 5000 !== 3250 || .25 * 5000 !== 1250 || .9 * 5000 !=
 /* ------------------------------ tiempos de la voz ------------------------------ */
 const tDie = 7.15, tCru = 8.85, tLle = 11.5, tAma = 13.15, tMed = 15.4, tSiC = 17.1, tOrg = 20.1, t25 = 22.85, tMin = 25.7, t50 = 29.05, t90 = 31.2, tPla = 33.75, t145 = 35.9, t238 = 37.9, tApr = 39.55, tOpc = 42.5, tO = [43.2, 45.4, 47.72, 50.0], tP0 = 52.1, tP1 = 53.5, tS1 = 53.55, tSon = 56.2, tP90 = 57.65, tS2 = 59.4, tRap = 61.5, tNov = 63.4, tVei = 64.95, tRes = 66.6, t9025 = 67.6, t65 = 68.9, tS3 = 70.7, t065 = 73.45, t3250 = 75.5;
 const tTur = 77.6, t65b = 79.5, tJul = 82.1, tLee = 83.6, tGri = 84.8, t4500 = 86.3, tGen = 88.7, tTam = 90.25, tDor = 91.7, tMes = 93.2, tRue = 94.0, tTom = 96.2, tDev = 97.45, t1250 = 98.15, tAho = 100.15, tResp = 102.15, tV = 103.3, tDa = 105.1, tDb = 108.8, t35 = 111.25, tDd = 113.15, tOut = 117.05, fin = tOut - .25;
-const frz = congelar(tP0, tP1), SLO = [tMes, tTom - .05], mtime = t0 => { const t = frz(t0); return (t >= SLO[0] && t < SLO[1]) ? SLO[0] + (t - SLO[0]) * .5 : t; };
+const frz = congelar(tP0, tP1), SLO = [tMes, tTom], mtime = t0 => { const t = frz(t0); return (t >= SLO[0] && t < SLO[1]) ? SLO[0] + (t - SLO[0]) * .5 : t; };
 
 boot(VIDEO);
 const FONDO = 'radial-gradient(ellipse 90% 34% at 50% 103%,rgba(255,240,220,.95),transparent 78%),linear-gradient(180deg,#3f78dc 0%,#82a8ee 36%,#c2d2f6 68%,#f4e6e2 100%)';
@@ -26,7 +26,7 @@ const { BG, Z, MV } = buildStage(FONDO); P3D.decorarZona(BG, 'mediodia'); MV.sty
 window.ESPERAR = window.ESPERAR || []; let peli = null, fotoPortada = null;
 const vin = h('div', { class: 'abs', style: 'inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 50%,rgba(200,16,46,.6) 100%)' }, MW);
 /* arriba: líneas de carril que corren */
-CUSTOM.push(t => { vin.style.opacity = (cl((t - SLO[0] + .1) / .3) * (1 - cl((t - SLO[1]) / .05))).toFixed(3); const g = NUB.getContext('2d'); g.clearRect(0, 0, 540, 488); for (let i = 0; i < 9; i++) { const x0 = 270 + (i - 4) * 34, x1 = 270 + (i - 4) * 150; g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; for (let k = 0; k < 9; k++) { const u = ((k / 9 + t * .22) % 1), v = u + .06, f = q => q * q; g.lineWidth = 1 + 6 * f(u); g.beginPath(); g.moveTo(lp(x0, x1, f(u)), 60 + 430 * f(u)); g.lineTo(lp(x0, x1, f(v)), 60 + 430 * f(v)); g.stroke(); } } });
+CUSTOM.push(t => { vin.style.opacity = (cl((t - SLO[0] + .1) / .3) * (1 - cl((t - SLO[1] + .07) / .05))).toFixed(3); const g = NUB.getContext('2d'); g.clearRect(0, 0, 540, 488); for (let i = 0; i < 9; i++) { const x0 = 270 + (i - 4) * 34, x1 = 270 + (i - 4) * 150; g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; for (let k = 0; k < 9; k++) { const u = ((k / 9 + t * .22) % 1), v = u + .06, f = q => q * q; g.lineWidth = 1 + 6 * f(u); g.beginPath(); g.moveTo(lp(x0, x1, f(u)), 60 + 430 * f(u)); g.lineTo(lp(x0, x1, f(v)), 60 + 430 * f(v)); g.stroke(); } } });
 const INK = '#1a2a5a', ROJ = '#c8102e', NAR = '#f07818', NAo = '#a84a08', TUR = '#0a8a96', MOR = '#5f3fa8', AMB = '#f2b01e', VER = '#1f8a56', CRE = '#fffdfa', AZU = '#1f58b8', PLA = '#8494b0', COR = '#d0485a';
 const cD = [[0, '#1f6fd0'], [.45, '#6cb0ec'], [.72, '#cfe6f6'], [.8, '#f2f4ee'], [1, '#5a7a68']], cI = [[0, '#7fa8f0'], [.6, '#c8d4f8'], [1, '#f0dce4']];
 const CFG = { ext: ['B'], montes: .34, valle: ['#ffffff', .3], umbral: .96, bloom: .16, luces: {
