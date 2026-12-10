@@ -39,6 +39,10 @@ class Efectos:
             g = np.zeros(n)
             for f, v in ((4150, .010), (4480, .007)): g += np.sin(2 * np.pi * f * t) * v * np.clip(np.sin(2 * np.pi * 17 * t), 0, 1) * (np.sin(2 * np.pi * (.9 + .13 * v * 100) * t + f) > -.1)
             Y += rumor(150, .06) + np.stack([g, np.roll(g, 900)], 1)
+        if k == 'lluvia':   # llovizna: soplo húmedo y gotas sueltas que pegan en lámina y hojas (Reto 9, video 10)
+            c = (r.random(n) > .9992) * r.normal(0, 1, n); Y += fil(ruido(r, dur)[:n], 900, 8000) * .018 * ond(.17, .4) + fil(np.stack([c, np.roll(c, 37)], 1), 1200, 7000) * .35
+        if k == 'aguacero':   # aguacero: cortina densa, golpeteo en el zinc y retumbo grave
+            c = (r.random(n) > .985) * r.normal(0, 1, n); Y += fil(ruido(r, dur)[:n], 300, 9500) * .07 * ond(.09, .25) + fil(np.stack([c, np.roll(c, 53)], 1), 900, 5000) * .22 + fil(ruido(r, dur)[:n], 30, 220) * .05
         if k == 'ventarron': Y += s.largo('wind', dur, 1.5, 5, tono=1.0) * .9 + s.largo('wind', dur, 1.2, 5, tono=1.35)[:, ::-1] * .5
         oleaje = lambda f, g, p=2: np.clip(.5 + .5 * np.sin(2 * np.pi * f * t + r.random() * 6) + g * np.sin(2 * np.pi * f * 1.7 * t + r.random() * 6), .05, 1.4)[:, None] ** p
         fuera = lambda: s.largo('wind', dur, 1.5, 4.6, tono=.92) * .55 * ond(.17, .45) + s.largo('wind', dur, 1.3, 4.4, tono=1.25)[:, ::-1] * .3 * ond(.09, .5) + s.largo('rain', dur, .5, 18, lo=900, hi=7500) * .30 + fil(ruido(r, dur)[:n], 60, 420) * .16 * oleaje(.21, .3) + s.largo('river_1', dur, .3, 9, hi=2600) * .30 * oleaje(.16, .35)
@@ -118,6 +122,40 @@ class Efectos:
             y = y * np.minimum(1, t / .012) * np.exp(-t * e.get('cae', 2.2)) * .16 * (1 if f > 90 else 1.7) / (1 + max(0, f - 2500) / 2600); return orilla(np.stack([y, y], 1), .01, .12)
         if k == 'caja': return s.real('door_slam_2', .72, 1.3, tono=1.35, lo=120)
         if k == 'riego': return s.real('pouring_1', .1, min(2.7, .1 + D), tono=1.1, lo=350, ent=.15, sal=.5)
+        # ---- tren eléctrico (Reto 9): el banco no trae trenes reales, se sintetizan con la física del sonido ----
+        if k == 'tren':   # rodar: zumbido del motor que sube con la velocidad, golpes de las juntas de riel (cada 18 m) y retumbo; v0 → v1 km/h en dur s
+            d = e.get('dur', 3.); n = int(d * SR); t = np.arange(n) / SR; v = np.interp(t, [0, d], [e.get('v0', 60), e.get('v1', 60)]) / 3.6; f = 90 + 11 * v; ph = 2 * np.pi * np.cumsum(f) / SR
+            mo = (np.sin(ph) * .5 + np.sin(2 * ph + .3) * .3 + np.sin(3.02 * ph) * .14 + np.sin(5.1 * ph) * .05) * (.008 + .0022 * v); ru = fil(ruido(r, d)[:n], 30, 240)[:, 0] * (.02 + .006 * v)
+            cl_ = np.zeros(n); x = 0.; kk = 0
+            for i in range(1, n):
+                x += v[i] / SR
+                if x >= 18 and v[i] > .5:
+                    x -= 18
+                    for dt in (0, 2.5 / max(v[i], 1), 15. / max(v[i], 1), 17.5 / max(v[i], 1)):
+                        j = i + int(dt * SR)
+                        if j < n - 2000: cl_[j:j + 2000] += np.exp(-np.arange(2000) / 180) * np.sin(np.arange(2000) * (2 * np.pi * (140 + 40 * r.random()) / SR)) * (.05 + .004 * v[i])
+            y = mo + ru + fil(np.stack([cl_, cl_], 1), 60, 3000)[:, 0]; return orilla(np.stack([y, np.roll(y, 40)], 1), .3, .5)
+        if k == 'chirrido':   # chirrido de frenos: parciales agudos que tiemblan, con ruido de roce
+            d = e.get('dur', 2.); n = int(d * SR); t = np.arange(n) / SR; y = np.zeros(n)
+            for f0, a in ((2650, .5), (3310, .35), (4120, .2), (5530, .1)): y += a * np.sin(2 * np.pi * np.cumsum(f0 * (1 + .006 * np.sin(2 * np.pi * (5 + 3 * r.random()) * t) + .003 * np.sin(2 * np.pi * 13 * t))) / SR) * (.6 + .4 * np.sin(2 * np.pi * (2.3 + r.random()) * t + a * 7)) ** 2
+            y = y * .022 + fil(ruido(r, d)[:n], 1800, 7000)[:, 0] * .012; g = np.minimum(1, t / .25) * np.minimum(1, (d - t) / .5); y *= g; return np.stack([y, np.roll(y, 70)], 1)
+        if k == 'chispa':   # arco del pantógrafo: chasquidos eléctricos y zumbido
+            d = e.get('dur', .5); n = int(d * SR); t = np.arange(n) / SR; c = (r.random(n) > .9965) * r.normal(0, 1, n); y = fil(np.stack([c, c], 1), 1500, 9000)[:, 0] * .5 + np.sign(np.sin(2 * np.pi * 120 * t)) * .01 * np.exp(-t * 3); y *= np.exp(-t * 2.5); return orilla(np.stack([y, np.roll(y, 25)], 1), .002, .08)
+        if k == 'zumbido':   # el tren se enciende: transformador que despierta
+            d = e.get('dur', 1.6); n = int(d * SR); t = np.arange(n) / SR; a = np.minimum(1, t / .7); y = (np.sin(2 * np.pi * 100 * t) * .6 + np.sin(2 * np.pi * 200 * t) * .3 + np.sin(2 * np.pi * 300 * t) * .12) * .02 * a * (1 + .1 * np.sin(2 * np.pi * 3 * t)); y += fil(ruido(r, d)[:n], 3000, 9000)[:, 0] * .002 * a; return orilla(np.stack([y, y], 1), .01, .3)
+        if k == 'desliza':   # algo metálico que resbala por la consola, con golpecitos
+            d = e.get('dur', 1.2); n = int(d * SR); t = np.arange(n) / SR; y = fil(ruido(r, d)[:n], 700, 3200)[:, 0] * .03 * (.7 + .3 * np.sin(2 * np.pi * 23 * t)); for_ = [int(q * SR) for q in np.sort(r.random(5)) * d]
+            for j in for_: y[j:j + 900] += np.exp(-np.arange(min(900, n - j)) / 120) * np.sin(np.arange(min(900, n - j)) * 2 * np.pi * 900 / SR) * .05
+            return orilla(np.stack([y, np.roll(y, 30)], 1), .02, .15)
+        if k == 'cinta':   # cinta adhesiva que se despega o se pega
+            d = .32; n = int(d * SR); t = np.arange(n) / SR; y = fil(ruido(r, d)[:n], 1200, 6000)[:, 0] * (np.abs(np.sin(2 * np.pi * 61 * t)) ** 3) * .08 * np.minimum(1, (d - t) / .1); return orilla(np.stack([y, y], 1), .005, .05)
+        # ---- silos y aguacero (Reto 9, video 10): sintetizados ----
+        if k == 'grano':   # maíz que cae por el tubo al silo: granizo seco de granos sobre metal
+            d = e.get('dur', 2.); n = int(d * SR); t = np.arange(n) / SR; c = (r.random(n) > .985) * r.normal(0, 1, n) * (.5 + r.random(n)); y = fil(np.stack([c, np.roll(c, 23)], 1), 1800, 9000) * .25 + fil(ruido(r, d)[:n], 2500, 9000) * .012; g = np.minimum(1, t / .2) * np.minimum(1, (d - t) / .4); return y * g[:, None]
+        if k == 'motor':   # motor pequeño del sinfín: zumbido grave con armónicos y traqueteo
+            d = e.get('dur', 3.); n = int(d * SR); t = np.arange(n) / SR; f = 29 * (1 + .04 * np.minimum(1, t / .6)); ph = 2 * np.pi * np.cumsum(f) / SR; y = (np.sin(ph) * .5 + np.sin(2 * ph) * .35 + np.sin(3 * ph + .4) * .2 + np.sin(6 * ph) * .06) * .03 + fil(ruido(r, d)[:n], 80, 900)[:, 0] * .01 * (1 + np.sin(ph * 2)); g = np.minimum(1, t / .3) * np.minimum(1, (d - t) / .4); y = y * g; return np.stack([y, np.roll(y, 50)], 1)
+        if k == 'gota':   # una gota gorda que pega en el sombrero
+            n = int(.25 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * np.cumsum(1400 * np.exp(-t * 18) + 500) / SR) * np.exp(-t * 30) * .25 + fil(ruido(r, .25)[:n], 2000, 8000)[:, 0] * np.exp(-t * 80) * .1; return orilla(np.stack([y, y], 1), .001, .05)
         if k in s.S.I['fx']: return s.real(k, e.get('a', 0), e.get('b'), tono=e.get('tono', 1))
         raise SystemExit('efectos: no existe el sonido ' + k)
 class Matematica:

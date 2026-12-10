@@ -199,3 +199,17 @@ Hay 24 recetas listas: `ejemplos/vestuario-3d/catalogo.html`. Prueba caminando y
 - Las etiquetas de un turno van por encima de las piezas o entre los grupos, nunca debajo, porque ahí va el inglés.
 
 Sonidos nuevos en `motor/mix.py`: `lluvia`, `trueno` y `gota`.
+
+**Lecciones del Reto 9 (8–9 dic-2026; ejemplos en `ejemplos/reto9`)**
+- Todo `pool(...)` o `suave(...)` se registra con `POOLS.push(...)`. Si no, nunca se reinicia y queda quieto o no aparece (chispas, abejas y llovizna se perdieron así en algunos videos).
+- Nombres que ya existen y no se repiten: `ST` (escenario del motor), `hash`, `palabra`, `congelar`; `flecha` y `cota` (zon2); `hT`, `MET`, `PLA`, `RJ`, `NEG`, `GRI`, `VID`, `AMA`, `BLA`, `MAO` (tren3d). Dentro de la película una sombra no da error de sintaxis, pero cambia lo que se dibuja.
+- `cabeza` va dentro de `ropa`. El clip `empujar` no avanza: se mueve al personaje con interpolación propia. Un niño lleva `p._e0 = .72`.
+- Las etiquetas de la película van con `EP(...)` (coordenadas del set) o con `etiq().pon(...)` en coordenadas del mundo (`W(x, y, z)`); con coordenadas del set en `etiq` no se ven.
+- La franja de desvanecido de arriba de la película se come las cabezas: las caras van a media altura. Cámaras nunca dentro de paredes, escalones o público.
+- Utilería grande junto a la acción (tubos, postes, techos, tableros) se cruza en los planos: mejor mover el set que torcer cada plano. Los letreros solo de frente; los de lado quedan cortados en el borde.
+- En la zona de arriba, un grupo dentro de otro necesita `esc(hijo, 1)`; si no, queda en (0, 0). En las verificaciones de datos, `reduce` siempre con valor inicial.
+- Whisper puede adelantarse 0,4–0,7 s; la pausa real se mide con `ffmpeg … silencedetect=n=-35dB:d=0.25`.
+- Poppins no trae los subíndices ₁ ₂: en el svg se cambian por `tspan` pequeños (ver `subT` en `ejemplos/reto9/10/partes/d.js`); en HTML, `<sub>`.
+
+Sonidos nuevos en `motor/sonido/efectos.py`: ambientes `lluvia` y `aguacero`; sucesos `tren`, `chirrido`, `chispa`, `zumbido`, `desliza`, `cinta`, `grano`, `motor`, `trueno` y `gota`. `motor/sonido/hoja.py` arma `sonido.json` escribiendo poco.
+
