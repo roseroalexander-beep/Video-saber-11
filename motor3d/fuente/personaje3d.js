@@ -13,17 +13,20 @@ export const PEINADOS = ['corto', 'largo', 'cola', 'rizado'];
 
 const grad = (() => { const d = new Uint8Array([70, 140, 205, 255]); const t = new THREE.DataTexture(d, 4, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const mats = new Map();
-/* material de dibujo animado (sombreado en 4 tonos); se reutiliza por color */
-export function toon(color) { const k = String(color instanceof THREE.Color ? '#' + color.getHexString() : color); if (!mats.has(k)) mats.set(k, new THREE.MeshToonMaterial({ color, gradientMap: grad })); return mats.get(k); }
-export function toonNuevo(op) { return new THREE.MeshToonMaterial(Object.assign({ gradientMap: grad }, op)); }
+/* modo de material: 'toon' (dibujo animado con contorno) o 'cine' (materiales físicos, sin contorno: estilo Grafito Cinemático Épico) */
+let MODO = 'toon'; export function modoMaterial(m) { MODO = m; mats.clear(); } export const modo = () => MODO;
+/* material por color; se reutiliza. En 'cine', rugosidad r (piel ≈ .5, pelo ≈ .42, tela ≈ .85) */
+export function toon(color, r = .8) { const k = String(color instanceof THREE.Color ? '#' + color.getHexString() : color) + r; if (!mats.has(k)) mats.set(k, MODO === 'cine' ? new THREE.MeshStandardMaterial({ color, roughness: r, metalness: 0 }) : new THREE.MeshToonMaterial({ color, gradientMap: grad })); return mats.get(k); }
+export function toonNuevo(op) { return MODO === 'cine' ? new THREE.MeshStandardMaterial(Object.assign({ roughness: .85, metalness: 0 }, op)) : new THREE.MeshToonMaterial(Object.assign({ gradientMap: grad }, op)); }
 const lineaMat = new THREE.MeshBasicMaterial({ color: '#2a2030', side: THREE.BackSide });   // contorno: NUNCA cambiarle el lado (pinta todo de negro)
 /* pieza con contorno (casco invertido) */
-function pieza(geo, color, borde = 0.6) {
-  const g = new THREE.Group(); const m = new THREE.Mesh(geo, toon(color)); m.castShadow = true; m.receiveShadow = true; g.add(m);
-  if (borde > 0) { const o = new THREE.Mesh(geo, lineaMat); o.scale.setScalar(1 + borde / 10); g.add(o); }
+function pieza(geo, color, borde = 0.6, r) {
+  const g = new THREE.Group(); const m = new THREE.Mesh(geo, toon(color, r ?? RUG.get(String(color)) ?? .85)); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  if (borde > 0 && MODO !== 'cine') { const o = new THREE.Mesh(geo, lineaMat); o.scale.setScalar(1 + borde / 10); g.add(o); }
   return g;
 }
 const Y = new THREE.Vector3(0, 1, 0);
+const RUG = new Map();   // rugosidad por color (piel, pelo) en modo 'cine'
 /* cápsula del hueso a su hijo (v en coordenadas del hueso, cm) */
 function segmento(v, r0, r1, color, borde) {
   const L = v.length(), geo = new THREE.CylinderGeometry(r1, r0, L, 18, 1, false);
@@ -44,7 +47,14 @@ export function crearPersonaje(gltf, asp) {
   const B = {}; raiz.traverse(o => { if (o.isBone) B[o.name.replace('mixamorig', '')] = o; });
   raiz.updateMatrixWorld(true);
   const skin = PIEL[asp.piel] || asp.piel, hair = PELO[asp.pelo] || asp.pelo, cam = asp.camisa || '#4F86C6', pan = asp.pantalon || '#2b2d42', zap = asp.zapatos || '#f2f2f2';
-  const m = asp.cuerpo === 'm', k = m ? .9 : 1;
+  const m = asp.cuerpo === 'm', k = m ? .9 : 1; RUG.set(String(skin), .5); RUG.set(String(hair), .42);
+  if (MODO === 'cine') {   // pelo con mechones (textura de hebras) en vez de casquete liso
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 256);
+    let s = 7; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 420; i++) { const x = rr() * 128, v = Math.round(120 + rr() * 135); g.strokeStyle = `rgba(${v},${v},${v},${.35 + rr() * .5})`; g.lineWidth = .6 + rr() * 1.8; g.beginPath(); g.moveTo(x, 0);
+      for (let y = 0; y <= 256; y += 16) g.lineTo(x + Math.sin(y * .03 + i) * 3, y); g.stroke(); }
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 1);
+    mats.set(String(hair) + .42, new THREE.MeshStandardMaterial({ color: hair, map: tx, roughness: .42, metalness: 0 })); }
   const hijo = b => B[b].position.clone();
   const pega = (hueso, obj) => { B[hueso].add(obj); return obj; };
   // torso y cadera
@@ -80,13 +90,16 @@ export function crearPersonaje(gltf, asp) {
   const ojos = [], cejas = [];
   for (const x of [-1, 1]) {
     const e = new THREE.Group(); e.position.set(x * R * .34, R * .06, R * .8); F.add(e);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(R * .17, 16, 12), toon('#fbf7f0')); b.scale.set(1, 1.15, .6); e.add(b);
-    const ir = new THREE.Mesh(new THREE.SphereGeometry(R * .1, 16, 12), new THREE.MeshBasicMaterial({ color: '#2a1a14' })); ir.position.z = R * .08; ir.scale.set(1, 1.1, .5); e.add(ir);
+    const cine = MODO === 'cine', ro = cine ? R * .135 : R * .17;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(ro, 16, 12), toon('#f3ece2', .25)); b.scale.set(1, cine ? .95 : 1.15, .6); e.add(b);
+    const ir = new THREE.Mesh(new THREE.SphereGeometry(ro * .6, 16, 12), cine ? new THREE.MeshStandardMaterial({ color: asp.ojos || '#4a2c18', roughness: .2 }) : new THREE.MeshBasicMaterial({ color: '#2a1a14' })); ir.position.z = ro * .5; ir.scale.set(1, 1.1, .5); e.add(ir);
+    if (cine) { const pu = new THREE.Mesh(new THREE.SphereGeometry(ro * .3, 12, 10), new THREE.MeshBasicMaterial({ color: '#0d0806' })); pu.position.z = ro * .72; pu.scale.set(1, 1, .4); e.add(pu);
+      const pa = new THREE.Mesh(new THREE.SphereGeometry(ro * 1.08, 16, 10, 0, Math.PI * 2, 0, Math.PI * .42), toon(skin, .5)); pa.rotation.x = -.35; pa.scale.set(1, cine ? .95 : 1.15, .7); e.add(pa); }
     const br = new THREE.Mesh(new THREE.SphereGeometry(R * .03, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); br.position.set(R * .03, R * .04, R * .13); e.add(br);
     const ceja = new THREE.Mesh(new THREE.CapsuleGeometry(R * .035, R * .22, 4, 8), toon(oscuro(hair, .8))); ceja.rotation.z = Math.PI / 2 + x * .12; ceja.position.set(x * R * .34, R * .33, R * .83); F.add(ceja);
     ojos.push(e); cejas.push(ceja);
   }
-  const bocaMat = new THREE.MeshBasicMaterial({ color: '#7a2a2a' });
+  const bocaMat = MODO === 'cine' ? new THREE.MeshStandardMaterial({ color: '#7e3a33', roughness: .4 }) : new THREE.MeshBasicMaterial({ color: '#7a2a2a' });
   const boca = new THREE.Mesh(new THREE.TorusGeometry(R * .16, R * .035, 8, 20, Math.PI * .8), bocaMat); boca.rotation.z = Math.PI + Math.PI * .1; boca.position.set(0, -R * .36, R * .86); F.add(boca);
   const bocaO = new THREE.Mesh(new THREE.SphereGeometry(R * .1, 12, 10), bocaMat); bocaO.scale.set(1, .8, .4); bocaO.position.set(0, -R * .38, R * .86); bocaO.visible = false; F.add(bocaO);
   if (asp.barba) { const bb = pieza(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), hair, .4); bb.scale.set(R * .92, R * .95, R * .97); bb.position.set(0, -R * .05, R * .02); F.add(bb);
@@ -95,7 +108,7 @@ export function crearPersonaje(gltf, asp) {
     const p = new THREE.Mesh(new THREE.CapsuleGeometry(R * .025, R * .16, 4, 6), gm); p.rotation.z = Math.PI / 2; p.position.set(0, R * .1, R * .96); F.add(p); }
   // pelo: casquete + según el peinado (todos los personajes tienen pelo)
   const cas = pieza(new THREE.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI * .56), hair); cas.scale.set(R * .96, R * 1.04, R * 1.0); cas.rotation.x = -.38; cas.position.set(0, R * .04, -R * .05); F.add(cas);
-  const fleq = pieza(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI * .5), hair, .4); fleq.scale.set(R * .9, R * .4, R * .5); fleq.position.set(R * .12, R * .55, R * .52); fleq.rotation.set(.5, 0, -.25); F.add(fleq);
+  const fleq = pieza(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI * .5), hair, .4); fleq.scale.set(R * .9, R * (MODO === 'cine' ? .3 : .4), R * (MODO === 'cine' ? .42 : .5)); fleq.position.set(R * .12, R * .55, R * .52); fleq.rotation.set(.5, 0, -.25); F.add(fleq);
   if (peinado === 'largo') {
     const atras = pieza(new THREE.CapsuleGeometry(R * .62, R * 1.4, 6, 16), hair); atras.scale.set(1.25, 1, .55); atras.position.set(0, -R * .55, -R * .42); F.add(atras);
     for (const x of [-1, 1]) { const l = pieza(new THREE.CapsuleGeometry(R * .2, R * 1.1, 6, 12), hair, .4); l.position.set(x * R * .82, -R * .55, -R * .05); l.rotation.z = x * .08; F.add(l); }
