@@ -1,10 +1,53 @@
 # Realismo 3D (dic-2026)
-Personas con rostro y cuerpo reales, lugares con arquitectura, plantas, animales, interiores y luz de cine. Todo se arma con código; solo se descargan datos libres (CC0) de MakeHuman.
+Personas con rostro y cuerpo reales, lugares con arquitectura, plantas, animales, interiores y luz de cine. Todo se arma con código; solo se descargan datos libres (ver `humano/LICENCIAS.md`).
 
+## Un video completo, paso a paso
+1. `bash motor/setup.sh` y `bash motor3d/setup3d.sh`, una vez por chat.
+2. `bash motor/nuevo.sh NN guion.txt audio.mp3 real` copia `plantilla/index_real.html`, `video_real.js` y `personas.json`.
+3. Escribir la ficha de cada personaje en `videos/NN/personas.json` y armarlos: `python3 motor3d/humano/humano.py videos/NN/personas.json videos/NN/personas.js` (unos 10 s por persona).
+4. En `video.js`, los lugares van en `SETS` y la tabla del guion de rodaje va en `PLANOS`, fila por fila. `P3D.peliculaReal` abre cada lugar cuando hace falta, conserva a las mismas personas en todos y corta entre planos.
+5. Revisar con `motor/render.py videos/NN shots …`, producir con `motor/rend.sh` y cerrar con `motor/final.sh`.
+
+## Rostros (humano/rostro.py, fuente/rostro3d.js)
+- La cabeza viene de **ICT-FaceKit**: escaneos de personas, con 53 músculos, ojos, dientes, encías y lengua. Se une al cuerpo por el cuello. `registro.npz` guarda qué punto de una cabeza corresponde a cuál de la otra, y la sombra de los rincones.
+- La piel se deforma en cada cuadro y sus normales se recalculan: las mejillas suben, los párpados siguen la mirada y las arrugas de frente, ceño, ojos y boca aparecen con el gesto.
+- Cejas, pestañas y cabello van pelo por pelo (`humano/pelo.py`).
+- `"real": false` en la ficha vuelve a la cabeza simple de MakeHuman, para gente lejana.
+
+### Ficha de una persona
+| Campo | Qué hace |
+|---|---|
+| `sexo` (`m` mujer, `h` hombre), `edad`, `origen` {cau, asi, afr}, `peso`, `musculo`, `altura` | cuerpo y base del rostro |
+| `semilla`, `variacion` (0,4–0,7), `caracter` (1,2–1,6) | quién es: cambiar la semilla da otra persona; más `variacion`, más rasgos propios; más `caracter`, más se notan sexo y origen |
+| `tono` (0,7 oscuro – 1 claro), `croma`, `rubor`, `ojeras`, `lunares`, `pecas` | piel |
+| `peinado`: corto, lado, melena, suelto, bob, cola, recogido, rizado, afro | con `color`, `raya`, `lado`, `rizo`, `mechones`, `linea` (baja o sube el nacimiento, en cm), `entradas`, `pelo_largo` |
+| `ojos`: darkbrown, brown, lightbrown, hazel, green, blue, grey | |
+| `barba`: sombra, completa, bigote, candado; `barba_fuerza` | |
+| `labial`, `labial_fuerza`, `ceja_grosor`, `ceja_densidad`, `pestana_largo` | |
+| `ropa`, `ropa_color` {arriba, abajo, estampa, color2}, `zapatos` | |
+
+### Actuación
+- `p.animo` es el estado de base. `p.gestos = [[a, b, 'duda', fuerza], …]` son los cambios. Emociones: neutro, calma, alegria, risa, sorpresa, asombro, preocupacion, tristeza, miedo, enojo, concentracion, duda, alivio, decision, orgullo, asco.
+- Cada músculo entra a su tiempo (ojos y cejas, luego mejillas y boca), y la cabeza y el cuello acompañan.
+- `p.habla = [[a, b, 'texto que dice']]`: los labios siguen las letras del español. Sin texto, hablan de relleno.
+- `p.parpadeos = [t, …]`: un parpadeo al cambiar de emoción o de mirada la hace creíble. Además parpadea solo.
+- `P3D.mirarA(p, punto)` gira la cabeza, y los dos ojos enfocan ese punto. `P3D.rostroDe(otro)` sirve para mirarse entre ellos.
+- `p.cara = { browInnerUp: .3, … }` suma músculos sueltos (nombres ARKit).
+- Movimientos del cuerpo: los de Xbot (idle, walk, run…) y unos 70 más en `movimientos.py` (sentarse, sentado, pararse, senalar, hablar_gestos, telefono, escribir_tablero, senalar_tablero, barrer, recoger, dejar, abrir_puerta, empujar, cargar_caminar, saludar, celebrar, aplaudir, reir, bicicleta, moto, conducir, canoa, remar, caballo…).
+
+### Reglas del primer plano (por esto se veían deformes)
+1. **El lente se acerca, la cámara no.** `L.primerPlano(P3D.rostroDe(p), { ancho })` deja la cámara a 1,35 m y ajusta el lente. A 60 cm con lente abierto, la nariz y la mandíbula crecen y el rostro se deforma. `ancho`: 0,36 muy cerca · 0,5 primer plano · 0,8 plano medio.
+2. **Sombra y rincones pequeños**: `sombra: [x, y, z, 1.4, 14]` y `ao: [.05, .9]` en el plano.
+3. **Luz de retrato**: `luz: { contra, relleno }`. Si el sol ya entra por detrás, `contra: 0`.
+4. **Nunca una sola emoción quieta**: dos o tres cambios por plano largo, cada uno con su parpadeo y su mirada.
+5. La foto de la portada sale de un instante con los ojos abiertos y un gesto claro.
+
+## Piezas
 | Archivo | Qué trae | Dónde queda |
 |---|---|---|
-| `humano/humano.py` | arma a cada persona: cuerpo, rostro, piel, pelo, barba, ropa | `python3 -I motor3d/humano/humano.py reparto.json personas.js --tex 2048` |
-| `fuente/humano3d.js` | les da movimiento, gestos, mirada, parpadeo y boca | `await P3D.crearHumano(gltf, P3D_HUMANOS.nombre)`; misma interfaz que las personas anteriores |
+| `humano/humano.py`, `rostro.py`, `pelo.py` | arman a cada persona | `python3 motor3d/humano/humano.py personas.json personas.js` |
+| `fuente/humano3d.js`, `rostro3d.js` | movimiento, gestos, mirada, parpadeo y labios | `await P3D.crearHumano(gltf, P3D_HUMANOS.nombre)` |
+| `fuente/real3d.js` | la película de un video: lugares, planos y reparto | `P3D.peliculaReal(movieW, { reparto, sets, planos })` |
 | `fuente/materia3d.js` | materiales con relieve: revoque, teja, ladrillo, adoquín, andén, madera, veta, zinc, pasto | `P3D.mtr.material('teja')` |
 | `fuente/ciudad3d.js` | casas con ventanas hundidas, rejas, balcones, portones, tejados, locales, postes y cables | `P3D.ciu.casa(O, { estilo, pisos, color… })` |
 | `fuente/lugares3d.js` | `panoramica`, `callejon`, `parque`, `ladera`, `iglesia`, `carro`, `sensor` | `P3D.lug.parque(L)` |
@@ -13,15 +56,16 @@ Personas con rostro y cuerpo reales, lugares con arquitectura, plantas, animales
 | `fuente/interiores3d.js` | `cabina` de radio y objetos: micrófono, consola, portátil, audífonos, taza, libros, planta, silla, lámpara, parlante, reloj | `P3D.int.cabina(L)` |
 | `fuente/luz3d.js` | cielo con nubes, sol, sombra de rincón, bruma, desenfoque y color | `P3D.luz.crearLuz(canvas, w, h, { hora })` |
 
-## Cómo se usa
+## Sin `peliculaReal` (pruebas sueltas)
 1. `L = P3D.luz.crearLuz(…)`, se agregan el lugar y los personajes a `L.sc`.
 2. `L.sombra(x, y, z, radio, hondo)` y `L.ao(radio)`: radio grande en panorámicas (3), medio en calles (0,6) y pequeño en primeros planos (0,13) o detalles (0,045).
 3. `L.prepara({ dinamicos: [grupos que se mueven] })` una vez: la sombra del lugar queda fija y solo se recalcula la de los personajes.
 4. En cada cuadro: posar, `L.mira(pos, mira, fov)`, `L.foco(distancia, apertura)` y `L.render(t)`.
 
 ## Tiempos medidos (2 procesos, sin tarjeta gráfica)
-Entre 2 y 4,5 s por cuadro y por proceso, según el plano: alrededor de 1,6 s por cuadro en total. El motor anterior en modo cine tarda ≈ 0,57 s.
+Medido con la página completa: 1,8 s por cuadro en planos generales y 2,3 s en primeros planos. Un video de 2:10 tarda unas 2 horas. La portada y la pausa congelada no cuestan, porque no se vuelven a dibujar.
+El motor anterior en modo cine tarda ≈ 0,57 s por cuadro.
 
 ## Falta
-- Conectar estas personas y lugares con `reparto()`, las atmósferas y la plantilla de los videos.
 - Prendas de oficio sobre este cuerpo (bata, delantal, ruana, gafas) y más interiores.
+- Que el cabello largo se mueva con el viento y con los giros.

@@ -14,9 +14,9 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto('file://' + d + '/index.html')
+    pg.goto('file://' + d + '/index.html', timeout=180000)
     try:
-        pg.wait_for_function('window.READY === true', timeout=90000)
+        pg.wait_for_function('window.READY === true', timeout=300000)
     except Exception:
         print('ERRORES', errs); raise
     if errs: print('ERRORES', errs[:5])
