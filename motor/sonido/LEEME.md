@@ -1,0 +1,37 @@
+# Banda sonora original (dic-2026)
+Música compuesta para cada video, sonidos reales para la película y sonidos afinados para la matemática. La voz del narrador siempre queda por encima.
+
+```bash
+python3 -I motor/sonido/banco.py                       # una vez por chat: baja instrumentos y efectos libres (CC0) a ~/.banco_sonido (≈ 1,7 GB)
+python3 motor/render.py videos/NN sfx                  # marcas sfx() del video
+python3 motor/sonido/borrador.py videos/NN             # primer videos/NN/sonido.json
+# … afinar a mano la hoja de sonido …
+python3 motor/sonido/mezcla.py videos/NN voz.wav       # → videos/NN/mix.wav (con --capas guarda cada capa aparte)
+```
+`motor/final.sh` usa esta mezcla si existe `videos/NN/sonido.json`; si no, usa la anterior (`mix.py`).
+
+## Hoja de sonido (`sonido.json`)
+| Campo | Qué lleva |
+|---|---|
+| `dur`, `off` | duración y desfase de la voz, iguales a `sfx.json` |
+| `musica.escenas` | `{a, b, emocion, fuerza}`: los límites son los cortes de la película; la música cambia ahí |
+| `musica.acentos` | `{t, tipo, fuerza}`: `sube` (platillo que crece hasta `t`), `golpe`, `sube_golpe`, `brillo` (arpa), `cae`, `cortina` |
+| `musica.nombre`, `semilla`, `tono`, `paleta` | el tema propio sale de la semilla (o del nombre). Paletas: `andina`, `orquesta`, `selva`, `laboratorio` |
+| `ambientes` | `{a, b, k, v}`: `ciudad`, `avenida`, `parque`, `cabina`, `barrio`, `noche`, `ventarron` |
+| `pelicula` | `{t, k, v, pan}`: el golpe del sonido cae en `t`. Nombres en `efectos.py`, o el nombre de cualquier efecto del banco |
+| `mate` | `{t, k, …}`: `dato`, `valor` (x, lo, hi), `cuenta` (n), `opera`, `parcial`, `suma`, `resultado`, `opcion` (i), `error`, `descarta`, `acierto`, `onda` (alto), `salta` (n), `luces` (n), `invita`, `aparece` |
+| `parlante` | `{a, b}`: música que sale de un aparato dentro de la historia |
+| `vacios` | `[a, b, nivel]`: el mundo se calla (pausa del ejercicio, instante antes del clímax) |
+
+Emociones: `intriga`, `amanecer`, `ajetreo`, `calma`, `urgencia`, `trabajo`, `duda`, `tension`, `razona`, `descubre`, `misterio`, `amenaza`, `alivio`, `triunfo`, `cierre`.
+
+## Cómo se cuida la voz
+- La melodía solo suena en los silencios del narrador.
+- Mientras habla, la música baja y se le abre un hueco entre 700 y 4500 Hz, donde están las consonantes.
+- Cada décima de segundo se compara el fondo con la voz en esa zona y se baja lo que estorbe.
+- La mezcla informa cuánto queda el fondo por debajo de la voz (≈ 18 LU) y el total (−15 LUFS).
+
+## Origen y licencias
+- Instrumentos: VSCO 2 Community Edition y VCSL, de Versilian Studios (CC0).
+- Efectos: `S3Electronics/anim-sounds`, grabaciones CC0 de Freesound. Cada mezcla deja `sonidos_usados.json` con título, autor y enlace.
+- Ni las muestras ni las mezclas se suben al repositorio.
