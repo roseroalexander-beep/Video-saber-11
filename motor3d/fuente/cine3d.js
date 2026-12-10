@@ -5,7 +5,7 @@
      faroles, ventanas y tienda encendidas, calle seca o mojada, polvo en el aire y el grado de color (grafito).
    Uso: P3D.crearPelicula(cont, { atm: 'atardecer' })  → materiales físicos (modo 'cine'), sombras largas, bloom y grado.
    La zona de arriba también cambia con el momento del día: P3D.zona(atm) → { fondo, css } para buildStage y VIDEO.css,
-   P3D.decorarZona(BG, atm) (estrellas, vetas de nube, trazos de grafito) y P3D.pinceladas(ST, …) (arcos en las 4 esquinas). */
+   P3D.decorarZona(BG, atm) (estrellas, vetas de nube, trazos de grafito) y P3D.pinceladas(ST, …) (arcos en las 4 esquinas: desactivados desde el 6-dic-2026). */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -94,11 +94,20 @@ function pasoGrado(G, W, H) {
 /* ------------------------------ película en modo cine ------------------------------ */
 export function crearPeliculaCine(contenedor, op = {}) {
   modoMaterial('cine');                                   // antes de crear cualquier material (personajes y escenario)
-  const A = atmosfera(op.atm), W = 1010, H = 720, rnd = azar(op.semilla || 11);
+  const A = atmosfera(op.atm), rnd = azar(op.semilla || 11);
+  /* película a sangre (formato fijo desde el 6-dic-2026, pedido de Alex): todo el ancho, desde debajo de la matemática (y = 975)
+     hasta el borde inferior, solo con desvanecido arriba y sin arcos de pincel. { sangre: false } vuelve al cuadro viejo de 1010 × 720. */
+  const sangre = op.sangre !== false, W = op.ancho || (sangre ? 1080 : 1010), H = op.alto || (sangre ? 945 : 720);
+  if (sangre) { const m = 'linear-gradient(to bottom,transparent 0,#000 130px,#000 100%)';
+    Object.assign(contenedor.style, { left: '0px', top: (1920 - H) + 'px', width: W + 'px', height: H + 'px', webkitMaskImage: m, maskImage: m });
+    const v = document.createElement('div'); v.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:240px;z-index:2;pointer-events:none;background:linear-gradient(to top,rgba(28,18,10,.5),rgba(28,18,10,0))';
+    contenedor.appendChild(v); }   // el inglés se lee sobre la película
+  /* los encuadres se escriben como si el cuadro fuera de 1010 × 720: el campo vertical crece para conservar el ancho */
+  const fovAncho = f => sangre ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * (1010 / 720) / (W / H)) * 180 / Math.PI : f;
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = A.expo; r.outputColorSpace = THREE.SRGBColorSpace;
-  r.domElement.style.cssText = 'position:absolute;left:0;top:0;width:1010px;height:720px'; contenedor.appendChild(r.domElement);
+  r.domElement.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`; contenedor.appendChild(r.domElement);
   const sc = new THREE.Scene();
   const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; { const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 256); A.cielo.forEach(([k, col]) => g.addColorStop(k, col)); c.fillStyle = g; c.fillRect(0, 0, 4, 256); }
   const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; sc.background = ct; sc.fog = new THREE.FogExp2(A.niebla[0], A.niebla[1]);
@@ -106,7 +115,7 @@ export function crearPeliculaCine(contenedor, op = {}) {
     for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50, c = y > .25 ? cA : y > -.05 ? cH : cS; cols.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     sc.environment = new THREE.PMREMGenerator(r).fromScene(es, .04).texture; sc.environmentIntensity = .55; }
-  const cam = new THREE.PerspectiveCamera(op.fov || 34, W / H, .1, 400);
+  const cam = new THREE.PerspectiveCamera(fovAncho(op.fov || 34), W / H, .1, 400);
   sc.add(new THREE.HemisphereLight(A.hemi[0], A.hemi[1], A.hemi[2]));
   const sol = new THREE.DirectionalLight(A.sol[0], A.sol[1]); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0004; sol.shadow.normalBias = .03;
   Object.assign(sol.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); sc.add(sol, sol.target);
@@ -156,7 +165,8 @@ export function crearPeliculaCine(contenedor, op = {}) {
 
   const P = { W, H, r, sc, cam, sol, cara, M, THREE, A, cine: true, tex: texturas(), lejos, comp, grade, caraI: .8 };
   P.enfocarSol = (x, z = 0) => { sol.target.position.set(x, 0, z); sol.position.set(x + A.sol[2][0], A.sol[2][1], z + A.sol[2][2]); };
-  P.plano = (Aa, B, u) => { const L = (a, b) => a.map((v, i) => lerp(v, b[i], u)); cam.position.set(...L(Aa.pos, B.pos)); cam.lookAt(...L(Aa.mira, B.mira)); cam.fov = lerp(Aa.fov || 34, B.fov || Aa.fov || 34, u); cam.updateProjectionMatrix(); };
+  P.plano = (Aa, B, u) => { const L = (a, b) => a.map((v, i) => lerp(v, b[i], u)); cam.position.set(...L(Aa.pos, B.pos)); cam.lookAt(...L(Aa.mira, B.mira)); cam.fov = fovAncho(lerp(Aa.fov || 34, B.fov || Aa.fov || 34, u)); cam.updateProjectionMatrix(); };
+  P.fovAncho = fovAncho;
   P.enMano = (t, k = 1) => { cam.position.x += Math.sin(t * 1.7) * .02 * k; cam.position.y += Math.sin(t * 2.3 + 1) * .015 * k; };
   const dir = new THREE.Vector3();
   P.actualizar = (t = 0) => {
@@ -221,6 +231,7 @@ export const ARCOS = [ // [P0, control, P1, ancho, color, semilla, aparece (s de
   [[1100, 1590], [1078, 1888], [850, 1935], 42, '#C8102E', 23, .1], [[1100, 1540], [1060, 1860], [790, 1945], 14, '#4cc3cf', 29, .22], [[1100, 1650], [1090, 1895], [925, 1940], 11, '#E7C99F', 31, .3],
 ];
 export function pinceladas(ST, o = {}) {
+  if (!o.forzar) return () => {};   // 6-dic-2026: Alex no quiere arcos de pincel (parecen un marco y quitan espacio); solo con { forzar: true }
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; c.style.cssText = 'position:absolute;left:0;top:0;z-index:45;pointer-events:none'; ST.appendChild(c);
   const g = c.getContext('2d'), desde = o.desde ?? 5, hasta = o.hasta ?? 1e9, arcos = o.arcos || ARCOS; let ultimo = -1;
   return t => { c.style.opacity = t > hasta ? Math.max(0, 1 - (t - hasta) / .5) : 1;           // se van al final (cierre)

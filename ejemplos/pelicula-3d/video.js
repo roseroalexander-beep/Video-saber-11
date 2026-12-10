@@ -89,7 +89,6 @@ CUSTOM.push(t => { if (peli) peli(t); });
 
 /* ------------------------------ zona de arriba ------------------------------ */
 const tt = x => T0 + x, fin = SENTS[4].t0 - .3;     // todo lo de arriba sale antes del cierre
-CUSTOM.push(P3D.pinceladas(ST, { desde: T0, hasta: fin }));   // arcos de pincel en las 4 esquinas (después de la portada, antes del cierre)
 pc(strip(Z, 'v = <span style="color:var(--data)">d</span> ÷ <span style="color:var(--data)">t</span>', 540, 150, 104, ''), tt(.3), fin);
 const sd = strip(Z, 'd = <b id="cd">0</b> m', 300, 320, 62, 'teal'); pc(sd, tt(1.5), fin); counter(document.getElementById('cd'), tt(1.6), 1.3, 0, 1200, v => num(Math.round(v)));
 const st = strip(Z, 't = <b id="ct">0</b> s', 780, 320, 62, 'teal'); pc(st, tt(3.9), fin); counter(document.getElementById('ct'), tt(4.0), 2.6, 0, 300);

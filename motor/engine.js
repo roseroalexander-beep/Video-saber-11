@@ -377,7 +377,7 @@ function buildStage(bgCss) {
   h('div', { id: 'lija' }, ST);
   const Z = h('div', { class: 'abs', style: 'left:0;top:0;width:1080px;height:960px;z-index:12' }, ST);
   const MW = h('div', { id: 'movieW' }, ST);
-  const MV = s('svg', { id: 'movie', width: 1010, height: 720, viewBox: '0 0 1010 720' }); MW.appendChild(MV);
+  const MV = s('svg', { id: 'movie', viewBox: '0 0 1010 720' }); MW.appendChild(MV);   // el tamaño lo da style.css (1080 × 770 a todo el ancho; 1010 × 720 con .marco)
   return { BG, Z, MV };
 }
 /* ---------- piezas de película reutilizables (SVG) ---------- */
