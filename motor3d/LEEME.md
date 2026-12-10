@@ -66,7 +66,8 @@ Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en u
   - Tarjeta de arriba = la misma ciudad vista desde arriba (plano cartesiano con manzanas de chaflán).
   - Primer video con la película a sangre y sin arcos de pincel (ahora es el formato fijo del motor, ver abajo).
 
-- `ejemplos/reto5`: los 10 videos del Reto 5, con una tabla de cuál copiar según el tipo de pregunta y las lecciones de cada uno (`ejemplos/reto5/LEEME.md`). Se escribieron por partes con las ayudas de `motor3d/ayudas/`. Se copian las técnicas, no el reparto de pantalla: desde el 7-dic-2026, arriba y abajo nunca muestran la misma información en el mismo cuadro.
+- `ejemplos/reto5`: los 10 videos del Reto 5, con una tabla de cuál copiar según el tipo de pregunta y las lecciones de cada uno (`ejemplos/reto5/LEEME.md`). Se escribieron por partes con las ayudas de `motor3d/ayudas/`.
+- `ejemplos/reto8`: los 10 videos del Reto 8 rehechos en Película 3D (dic-2026), cada uno con sus partes y su hoja de sonido (`sonido.py`). Para copiar: esclusa (01), zócalos (02), final de tiro con arco (03), ave en el mirador al amanecer (04), aeropuerto con beagle y lluvia (05), tarima de tijera de noche (06), funicular sobre un cerro (07), laboratorio de acústica con perro (08), sala de tortugas en la playa con turno de cotas (09), páramo con sirena, gallo y vista aérea a escala 1:20 (10).
 
 ## Actuación, luz por hora y piezas nuevas (`fuente/actuacion3d.js`, Reto 4, 6-dic-2026)
 Se llaman **después** de `per.pose(t)` y con el personaje ya colocado; `k` va de 0 a 1 para entrar y salir suave.
@@ -156,6 +157,14 @@ Hay 24 recetas listas: `ejemplos/vestuario-3d/catalogo.html`. Prueba caminando y
 
 ## Escribir por partes: `pel.js` y `zon.js`
 `a.js` (atmósfera, datos verificados y tiempos de la voz), `b.js` (empieza con `//@PEL`: sets y utilería), `c.js` (reparto, escenas y planos) y `d.js` (empieza con `//@ZON`: zona de arriba, sonido y `finish`). `junta.sh NN` los une.
+
+**Piezas de campo (`campo3d.js`, marca `//@CAMPO` después de `//@PEL2`)**
+- `paramo(pa, n, R0, R1, semilla, lejos, esc)`: frailejones y paja de páramo como instancias; `casa(pa, x, y, z, escala, giro)`: casa campesina.
+- `gallo()` (picotea, canta, aletea y camina) y `tortuga(escala, vieja)` (nada, camina, mira y duerme): animales con `pose(t, {…})` en coordenadas de escena.
+
+**Hoja de sonido (`son.py`)**
+- `hoja(…)` revisa cada efecto antes de escribir `sonido.json`: debe existir (película: `Efectos.hace` o el banco; matemática: `Efectos.toca`) y traer sus datos obligatorios (`onda` necesita `alto=`, `salta` y `luces` necesitan `n=`).
+- `motor/final.sh` vuelve a correr `son.py` si cambió después de `sonido.json`: así nunca se mezcla con una hoja vieja.
 
 **Película (`pel.js`)**
 - `nuevoSet('L', 0)` crea un lugar; `ESCENA.L = t => …` lo actúa; `PLANOS = [[t0, set, luz, posA, miraA, fovA, posB, miraB, fovB, { m, cara, near, t1 }], …]` en coordenadas del set.

@@ -1,0 +1,38 @@
+/* ============================== película 3D ============================== */
+//@PEL
+//@PEL2
+//@CAMPO
+  let TEC; const SOMB = suave(8, .34, '#4a3a2a'); POOLS.push(SOMB); const MET = STD('#9aa0a8', { metalness: .6, roughness: .35 }), NEG = pieza('#1c1e22', { roughness: .45 });
+  /* ---------------------------- A · la playa de Acandí: sala de tortugas a lo largo de x (pared fija en x = 0), mar hacia −z ---------------------------- */
+  const SA = nuevoSet('A', 0);
+  const tAr = lien(512, 512, g => { const r = P3D.azar(3); g.fillStyle = '#e8d6b0'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < .5 ? '180,150,110' : '255,245,220'},${r() * .3})`; g.fillRect(r() * 512, r() * 512, 2, 2); } }, 30, 30);
+  suelo(SA, 300, 190, STD('#ffffff', { map: tAr, roughness: .95 }), 0, 77, 0); suelo(SA, 300, 3.2, STD('#c8b08a', { roughness: .6 }), 0, -16.4, .004);
+  const tMa = lien(512, 512, g => { const r = P3D.azar(9); g.fillStyle = '#2f93b4'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 700; i++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.18)' : 'rgba(20,70,110,.25)'; g.fillRect(r() * 512, r() * 512, 20 + r() * 60, 2); } }, 40, 40);
+  const MAR = en(SA, new THREE.PlaneGeometry(1200, 800, 1, 1), STD('#ffffff', { map: tMa, roughness: .62, metalness: 0 }), 0, -.04, -418, { s: false }); MAR.rotation.x = -PI / 2;
+  const ORI = en(SA, new THREE.PlaneGeometry(300, 7), STD('#5ac8c8', { roughness: .5, transparent: true, opacity: .8 }), 0, -.03, -21.5, { s: false }); ORI.rotation.x = -PI / 2;
+  const ESP = pool(B(1, .02, .5), STD('#f4f8f8', { roughness: .4 }), 30); POOLS.push(ESP);
+  /* la sala: piso de concreto, techo de zinc sobre postes, media pared al fondo, pared azul en x = 0 */
+  const TECHO = new THREE.Group(); SA.add(TECHO);
+  { en(SA, B(19.4, .14, 6.8), pieza('#b8b4aa', { roughness: .9 }), 9.2, .07, .5); for (let x = -.2; x <= 18.6; x += 3.1) for (const z of [-2.7, 3.75]) en(TECHO, B(.16, 3.2, .16), pieza('#7a5a3a'), x, 1.6, z); const zinc = lien(256, 64, g => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#a8b0b8' : '#8a929a'; g.fillRect(i * 16, 0, 16, 64); } }, 12, 1); TEC = en(TECHO, B(19.8, .06, 7.6), STD('#ffffff', { map: zinc, metalness: .4, roughness: .45 }), 9.2, 3.25, .5); TEC.rotation.x = .06; en(SA, B(19.2, 1.1, .16), pieza('#f2e8d8', { roughness: .9 }), 9.2, .62, -2.7); en(SA, B(.2, 2.6, 6.4), pieza('#4a8ab8', { roughness: .8 }), -.1, 1.37, .5); const cr = cartel(TECHO, 3.4, .7, 4, 2.7, -2.62, (g, w, h) => { g.fillStyle = '#f7f0e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f6a5a'; g.font = '700 120px Poppins'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CENTRO DE TORTUGAS', w / 2, h * .42, w - 40); g.font = '500 70px Poppins'; g.fillText('Acandí · Chocó', w / 2, h * .82); }, '#1f6a5a', .2); void cr; }
+  /* la pared que levanta don Cipriano (ladrillo), en x = 18 y luego en 16 */
+  const tLa = lien(256, 256, g => { g.fillStyle = '#c8b8a0'; g.fillRect(0, 0, 256, 256); for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) { g.fillStyle = ['#b8583a', '#c8683a', '#a84a2e'][(i + j) % 3]; g.fillRect(i * 64 + (j % 2) * 32 + 2, j * 32 + 2, 60, 28); } }, 2, 3);
+  const WAL = new THREE.Group(); SA.add(WAL); const mLa = STD('#ffffff', { map: tLa, roughness: .9 }), WALM = en(WAL, B(.22, 2.6, 5.6), mLa, 0, 1.3, .1);
+  const ESC = pool(B(.24, .07, .11), pieza('#b8583a', { roughness: .9 }), 40); POOLS.push(ESC);
+  fijo(SA, B(.24, .07, .11), pieza('#b8583a', { roughness: .9 }), Array.from({ length: 36 }, (_, i) => [16.45 + (i % 3) * .26, .175 + Math.floor(i / 9) * .075, -2.25 + (Math.floor(i / 3) % 3) * .13, 1, 0, ['#b8583a', '#c8683a', '#a84a2e'][i % 3]])); en(SA, Cy(.16, .13, .3, 14), pieza('#6a6a6a', { metalness: .3 }), 17.4, .29, -2.2);
+  const CIN = new THREE.Group(); sc.add(CIN); en(CIN, B(2.0, .006, .025), pieza('#f2c21a'), 1.0, 0, 0, { s: false }); en(CIN, B(.08, .07, .07), pieza('#c81e2e'), 2.02, .03, 0); en(CIN, B(.01, .03, .03), MET, -.005, .015, 0);
+  /* tanques circulares de 3 m con agua */
+  const TQ = [3.0, 8.0, 13.0].map(x => { const g = new THREE.Group(); g.position.set(x, .14, 0); SA.add(g); const p = en(g, new THREE.CylinderGeometry(1.5, 1.5, .9, 40, 1, true), pieza('#e8eef2', { roughness: .5, side: THREE.DoubleSide }), 0, .45, 0); void p; const r = en(g, new THREE.TorusGeometry(1.5, .05, 8, 48), pieza('#2f6a9a'), 0, .9, 0); r.rotation.x = PI / 2; const a = en(g, new THREE.CircleGeometry(1.48, 40), STD('#3aa8c8', { roughness: .1, metalness: .2, transparent: true, opacity: .85 }), 0, .78, 0, { s: false }); a.rotation.x = -PI / 2; en(g, new THREE.CircleGeometry(1.48, 40), pieza('#5ab8c8'), 0, .02, 0, { s: false }).rotation.x = -PI / 2; return g; });
+  const TQP = [0, 1].map(i => { const g = new THREE.Group(); g.position.set(22 + i * 3.4, 1.5, 4.5); g.rotation.x = PI / 2; SA.add(g); en(g, new THREE.CylinderGeometry(1.5, 1.5, .9, 40, 1, true), pieza('#e8eef2', { roughness: .5, side: THREE.DoubleSide }), 0, 0, 0); return g; });
+  /* palmas de coco */
+  { const palma = (x, z, h, inc) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.z = inc; SA.add(g); const c = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(.3, h * .4, 0), V3(.9, h * .8, 0), V3(1.4, h, 0)]); en(g, new THREE.TubeGeometry(c, 16, .16, 8), pieza('#8a6a4a', { roughness: 1 }), 0, 0, 0); for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.5, 2.6, 1, 6).translate(0, 1.3, 0), STD('#3f8a3a', { side: THREE.DoubleSide, roughness: .8 })); f.position.set(1.4, h, 0); f.rotation.set(-1.0 + .2 * Math.sin(i), i * 2 * PI / 9, 0, 'YXZ'); f.castShadow = true; g.add(f); } for (let i = 0; i < 3; i++) en(g, new THREE.SphereGeometry(.14, 8, 6), pieza('#5a4a2a'), 1.35 + .15 * Math.cos(i * 2), h - .2, .15 * Math.sin(i * 2)); }; [[-5, 6, 8, .1], [-8, -6, 9, -.15], [24, -5, 8.5, .2], [28, 8, 7.5, -.1], [-14, 12, 9, .12], [34, -9, 10, .1], [-3, 16, 7, -.2]].forEach(q => palma(...q)); }
+  { const L = [], r = P3D.azar(41); for (let i = 0; i < 90; i++) { const x = -80 + r() * 160, z = 40 + r() * 60, e = 3 + r() * 4; L.push([x, e * 1.3, z, e, r() * 6, ['#2f6a3e', '#3f7a46', '#4f8a50'][i % 3]]); } fijo(SA, new THREE.IcosahedronGeometry(1, 1), STD('#ffffff', { roughness: .9, flatShading: true }), L); }
+  /* la lancha con tortugas */
+  const LAN = new THREE.Group(); sc.add(LAN); { const sh = new THREE.Shape(); sh.moveTo(-2.6, 0); sh.lineTo(2.2, 0); sh.quadraticCurveTo(3.4, .1, 3.6, .9); sh.lineTo(-2.6, .9); sh.lineTo(-2.6, 0); const ge = new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: false }); ge.translate(0, 0, -.9); en(LAN, ge, pieza('#f4f6f8', { roughness: .4 }), 0, 0, 0); en(LAN, B(6.0, .12, 1.84), pieza('#2f6ac8'), .3, .85, 0); en(LAN, B(.5, .8, .4), NEG, -2.8, .7, 0); }
+  const TOR = [tortuga(1.35, true), tortuga(.9), tortuga(.8)];
+  /* radio, martillo, cinta métrica, libreta */
+  const RAD = new THREE.Group(); sc.add(RAD); en(RAD, B(.06, .16, .04), pieza('#f2c21a'), 0, 0, 0); en(RAD, Cy(.006, .006, .12, 6), NEG, .02, .13, 0);
+  const MAR2 = new THREE.Group(); sc.add(MAR2); en(MAR2, Cy(.015, .018, .32, 8), pieza('#8a5a32'), 0, -.12, 0); en(MAR2, B(.14, .04, .04), MET, 0, .05, 0);
+  const LIBK = new THREE.Group(); sc.add(LIBK); en(LIBK, B(.22, .3, .015), pieza('#2f6a5a'), 0, 0, 0);
+  /* el turno: la cota total y las cotas parciales */
+  const COT = en(sc, B(16, .06, .06), new THREE.MeshBasicMaterial({ color: '#f2c21a', toneMapped: false, depthTest: false, transparent: true }), 8, .25, 2.9, { s: false }); COT.renderOrder = 8;
+  const MARC = pool(B(.05, .5, .05), new THREE.MeshBasicMaterial({ color: '#f2c21a', toneMapped: false, depthTest: false, transparent: true }), 10); POOLS.push(MARC);
