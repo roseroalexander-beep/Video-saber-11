@@ -1,0 +1,18 @@
+#!/bin/bash
+# Prepara el motor en una sesión nueva (una vez por chat).
+# Uso: bash motor/setup.sh
+set -e
+M="$(cd "$(dirname "$0")" && pwd)"
+pip install --break-system-packages -q sherpa-onnx 2>&1 | grep -v WARNING || true
+# fuentes (Poppins y Liberation Sans Bold = Arial)
+cp /usr/share/fonts/truetype/google-fonts/Poppins-{Medium,Bold,Regular}.ttf "$M"/
+cp /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf "$M"/
+# textura
+[ -f "$M/lija.png" ] || python3 -I "$M/lija.py"
+# modelo de transcripción (Whisper small, GitHub de k2-fsa)
+if [ ! -d ~/smodel/sherpa-onnx-whisper-small ]; then
+  mkdir -p ~/smodel && cd ~/smodel
+  curl -sSL -o w.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2
+  tar xjf w.tar.bz2 && rm w.tar.bz2
+fi
+echo "Motor listo en $M"
