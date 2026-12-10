@@ -25,6 +25,34 @@ Personas con rostro y cuerpo reales, lugares con arquitectura, plantas, animales
 | `barba`: sombra, completa, bigote, candado; `barba_fuerza` | |
 | `labial`, `labial_fuerza`, `ceja_grosor`, `ceja_densidad`, `pestana_largo` | |
 | `ropa`, `ropa_color` {arriba, abajo, estampa, color2}, `zapatos` | |
+| `flequillo` (0–1) | capul. En pelo corto cae hacia un lado y queda bien en adolescentes (0,6) |
+| `gafas` (`redondas`, `rectas`), `gafas_color`, `aretes` (`perla`, `aro`) | van unidos a la cabeza |
+| `canas`, `arrugas` (0–1), `barba_largo`, `armonia` (0–1) | salen de la edad si no se escriben |
+
+### Edades: primero la historia, después la ficha
+La edad de cada personaje sale de lo que pide la película: su oficio, su experiencia y su relación con los demás. Nunca todos de la misma edad. Con solo escribir `edad`, `segun_edad` (en `humano.py`) ajusta lo demás, y cualquier campo escrito en la ficha manda.
+
+| Edad | Qué cambia solo |
+|---|---|
+| 6–12 | cabeza grande para el cuerpo, ojos grandes, cuello delgado, piel lisa, sonríe con los ojos abiertos y es inquieto |
+| 13–17 | cuerpo en crecimiento, pelo con nacimiento bajo, piel lisa |
+| 18–35 | proporciones adultas, piel firme, primeras líneas solo con el gesto |
+| 36–55 | canas que empiezan por las sienes, líneas suaves en reposo, entradas en hombres |
+| 56–80 | pelo gris o blanco, arrugas y manchas, párpado más bajo, labios finos, espalda un poco encorvada, gestos más lentos |
+
+- Reparto de ejemplo ya probado: `humano/ejemplo_edades.json` (8, 15, 24, 46 y 70 años).
+- **Todos se ven bien**: `armonia` (1 por defecto) favorece los rasgos de los adultos. Los mayores van elegantes.
+- **Menores de 18**: tiernos, sanos y propios de su edad. El programa solo acepta la ropa cubierta de `ROPA_MENORES`, les quita el maquillaje y no les aplica `armonia`.
+- Para quien camina, pantalón. La falda recta solo sirve si el personaje está quieto, porque las piernas la atraviesan.
+
+### Humor: preparación, accidente, silencio, reacción
+1. **Preparación**: el personaje está muy seguro de sí (`orgullo`, `decision`) y la música lo acompaña.
+2. **Accidente** pequeño y sin daño, a mitad de la pose. La cámara se abre para que se vea completo.
+3. **Silencio** de 2 a 3 s: la música se corta y el personaje no se mueve; solo los ojos (`p.ojosA(punto)`), un parpadeo y una mirada resignada a la cámara.
+4. **Reacción** de otro personaje, de la sorpresa a la risa.
+5. **Remate**: el accidente sigue ahí en el último plano.
+
+Ejemplo probado: la paloma que se posa en la cabeza (`P3D.ani.paloma()`). `q.pose(t, { x, y, z, giro, vuela, pica, mira, ladea, echada })` la hace volar, aterrizar, echarse y picotear.
 
 ### Actuación
 - `p.animo` es el estado de base. `p.gestos = [[a, b, 'duda', fuerza], …]` son los cambios. Emociones: neutro, calma, alegria, risa, sorpresa, asombro, preocupacion, tristeza, miedo, enojo, concentracion, duda, alivio, decision, orgullo, asco.
@@ -52,7 +80,7 @@ Personas con rostro y cuerpo reales, lugares con arquitectura, plantas, animales
 | `fuente/ciudad3d.js` | casas con ventanas hundidas, rejas, balcones, portones, tejados, locales, postes y cables | `P3D.ciu.casa(O, { estilo, pisos, color… })` |
 | `fuente/lugares3d.js` | `panoramica`, `callejon`, `parque`, `ladera`, `iglesia`, `carro`, `sensor` | `P3D.lug.parque(L)` |
 | `fuente/plantas3d.js` | urapán, eucalipto, ciprés, arrayán, guayacán, matas y pasto | `P3D.pla.arbol({ tipo, alto })` |
-| `fuente/animales3d.js` | perro con pelaje y palomas | `P3D.ani.perro({ color })` |
+| `fuente/animales3d.js` | perro con pelaje, palomas que caminan y una `paloma` que vuela y se posa | `P3D.ani.perro({ color })` |
 | `fuente/interiores3d.js` | `cabina` de radio y objetos: micrófono, consola, portátil, audífonos, taza, libros, planta, silla, lámpara, parlante, reloj | `P3D.int.cabina(L)` |
 | `fuente/luz3d.js` | cielo con nubes, sol, sombra de rincón, bruma, desenfoque y color | `P3D.luz.crearLuz(canvas, w, h, { hora })` |
 
@@ -63,9 +91,9 @@ Personas con rostro y cuerpo reales, lugares con arquitectura, plantas, animales
 4. En cada cuadro: posar, `L.mira(pos, mira, fov)`, `L.foco(distancia, apertura)` y `L.render(t)`.
 
 ## Tiempos medidos (2 procesos, sin tarjeta gráfica)
-Medido con la página completa: 1,8 s por cuadro en planos generales y 2,3 s en primeros planos. Un video de 2:10 tarda unas 2 horas. La portada y la pausa congelada no cuestan, porque no se vuelven a dibujar.
+Medido con la página completa: 1,8 s por cuadro en planos generales y 2,3 s en primeros planos; con cinco personas a la vez, 3,9 s. Un video de 2:10 tarda unas 2 horas. La portada y la pausa congelada no cuestan, porque no se vuelven a dibujar.
 El motor anterior en modo cine tarda ≈ 0,57 s por cuadro.
 
 ## Falta
-- Prendas de oficio sobre este cuerpo (bata, delantal, ruana, gafas) y más interiores.
+- Prendas de oficio sobre este cuerpo (bata, delantal, ruana) y más interiores.
 - Que el cabello largo se mueva con el viento y con los giros.

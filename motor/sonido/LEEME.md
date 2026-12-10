@@ -23,7 +23,9 @@ python3 motor/sonido/mezcla.py videos/NN voz.wav       # → videos/NN/mix.wav (
 | `parlante` | `{a, b}`: música que sale de un aparato dentro de la historia |
 | `vacios` | `[a, b, nivel]`: el mundo se calla (pausa del ejercicio, instante antes del clímax) |
 
-Emociones: `intriga`, `amanecer`, `ajetreo`, `calma`, `urgencia`, `trabajo`, `duda`, `tension`, `razona`, `descubre`, `misterio`, `amenaza`, `alivio`, `triunfo`, `cierre`.
+Emociones: `intriga`, `amanecer`, `ajetreo`, `calma`, `urgencia`, `trabajo`, `duda`, `tension`, `razona`, `descubre`, `misterio`, `amenaza`, `alivio`, `triunfo`, `humor` (pizzicato, marimba y clarinete), `cierre`.
+
+**El chiste necesita silencio**: la música se corta de golpe en el accidente (`vacios`, o una escena con `capas: []`), se oyen solo el ambiente y el detalle (la paloma, el picotazo), y vuelve con `humor` en la reacción. Risas: `laugh_1` (niño) y `laugh_crowd` (familia), bajas.
 
 ## Cómo se cuida la voz
 - La melodía solo suena en los silencios del narrador.
