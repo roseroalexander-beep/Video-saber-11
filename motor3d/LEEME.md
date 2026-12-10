@@ -115,3 +115,29 @@ Sonidos nuevos en `mix.py`: `paso`, `carrera`, `metal` (persiana), `campana` (ll
 - Una etiqueta flotante en un primer plano se corta en el borde o queda en la franja de desvanecido. Se pone junto al hombro, dentro del cuadro.
 - En una órbita alrededor de un personaje, el punto de mira debe pasar pronto a su cara, o el personaje sale del cuadro a mitad del movimiento.
 - El modelo (Xbot, de los ejemplos de three.js; sus movimientos vienen de Mixamo) se descarga en cada chat y no se sube al repositorio. Para publicar con más tranquilidad y tener más movimientos, conviene usar los de la cuenta de Mixamo de Alex.
+
+## Personaje 2 con vestuario (`persona3d.js` + `vestuario3d.js`, desde el 7-dic-2026)
+Mismo esqueleto y mismos movimientos, pero con cuerpo y telas continuas que se doblan, manos con dedos, rostro modelado y ropa por prendas. Se activa con `ropa` en el reparto; **sin `ropa` sale el personaje de siempre**, así que los videos viejos no cambian (comprobado cuadro contra cuadro).
+```js
+const V = P3D.VESTUARIO3D, R = await P3D.reparto({
+  rosa: { cuerpo: 'm', piel: 'morena', pelo: 'negro', peinado: 'trenza', semilla: 4, ropa: V.caficultora },
+  tito: { cuerpo: 'h', piel: 'clara', pelo: 'castano', peinado: 'corto', gafas: true, ropa: { ...V.cientifico, pies: { tipo: 'tenis', color: '#39424e' } } },
+}, P);
+R.rosa.animo = 'alegria';                    // neutro · alegria · sorpresa · preocupacion · enojo · concentracion (o gestos por tiempo, como antes)
+P3D.dedos(R.rosa, 'Right', 'senalar');       // abierta · relajada · agarre · puno · senalar · pulgar (después de pose() y de mano())
+```
+**Regla de Alex:** ropa del siglo XXI y precisa para el contexto. Antes de vestir a alguien se llena su ficha: quién es, oficio, lugar, clima y hora. No todos tienen que ser modernos: un campesino del páramo lleva ruana y un titiritero de Java lleva batik.
+
+| Parte | Opciones |
+|---|---|
+| `sup` | `tipo`: camiseta, camisa, polo, blusa, esqueleto, buzo, saco, bata, chaqueta, traje, neopreno · `manga`: sin, corta, remangada, larga · `cuello`: redondo, v, barco, camisa, polo, alto, capota · `estampa`: cuadros, rayas, rayasV, flores, nordico, batik · `color`, `color2`, `dentro`, `texto`, `vivo`, `ribete`, `interior` |
+| `inf` | `tipo`: pantalon, jean, corto, falda · `largo`, `vuelo`, `recta`, `doblez`, `vivo`, `bota` |
+| `pies` | `tipo`: tenis, zapato, botas, sandalia · `color`, `media`, `caucho`, `alto` |
+| `extra` | delantal, chaleco, overol, ruana, correa, carne, mochila, bufanda, audifonos |
+| `cabeza` | aguadeno, vueltiao, paja, casco, gorra, lana, blangkon, panuelo |
+| persona | `peinado`: corto, largo, cola, mono, trenza, rizado · `barba`: sombra, pelo · `gafas`, `aretes`, `ojos`, `pecas` |
+
+Hay 24 recetas listas: `ejemplos/vestuario-3d/catalogo.html`. Prueba caminando y corriendo: `ejemplos/vestuario-3d/prueba.html` con `render.py`.
+
+**Cuidado con:** la falda, la bata y el delantal siguen a las piernas al caminar; al correr, mejor falda con vuelo o pantalón. Con telas blancas al sol, `expo` ≤ .95 y `P.comp.passes[1].strength` ≤ .15.
+**Para fotos grandes:** `crearPelicula(c, { atm, escala: 1.6, muestras: 4 })` (bordes suaves) y `P.grade.uniforms.uAb.value = .25` (menos franja de color en los bordes).

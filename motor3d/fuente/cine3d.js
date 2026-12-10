@@ -70,10 +70,10 @@ export const STD = (color, op = {}) => new THREE.MeshStandardMaterial(Object.ass
 /* ------------------------------ grado de color (grafito) ------------------------------ */
 function pasoGrado(G, W, H) {
   return new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uSh: { value: new THREE.Vector3(...G.sh) }, uHi: { value: new THREE.Vector3(...G.hi) },
-      uMix: { value: G.mix }, uSat: { value: G.sat }, uSel: { value: G.sel }, uHatch: { value: G.hatch }, uClar: { value: G.clar }, uVig: { value: G.vig }, uRes: { value: new THREE.Vector2(W, H) } },
+      uMix: { value: G.mix }, uSat: { value: G.sat }, uSel: { value: G.sel }, uHatch: { value: G.hatch }, uClar: { value: G.clar }, uVig: { value: G.vig }, uRes: { value: new THREE.Vector2(W, H) }, uAb: { value: 1 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uMix, uSat, uSel, uHatch, uClar, uVig; uniform vec3 uSh, uHi; uniform vec2 uRes; varying vec2 vUv;
-    void main(){ vec2 d = vUv - .5, px = vUv * uRes, e = 2. / uRes; float ca = .006 * dot(d, d);
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uMix, uSat, uSel, uHatch, uClar, uVig, uAb; uniform vec3 uSh, uHi; uniform vec2 uRes; varying vec2 vUv;
+    void main(){ vec2 d = vUv - .5, px = vUv * uRes, e = 2. / uRes; float ca = .006 * uAb * dot(d, d);
       vec3 c = vec3(texture2D(tDiffuse, vUv + d * ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d * ca).b);
       vec3 bl = (texture2D(tDiffuse, vUv + vec2(e.x, 0.)).rgb + texture2D(tDiffuse, vUv - vec2(e.x, 0.)).rgb + texture2D(tDiffuse, vUv + vec2(0., e.y)).rgb + texture2D(tDiffuse, vUv - vec2(0., e.y)).rgb) * .25;
       c += (c - bl) * uClar;
@@ -105,7 +105,8 @@ export function crearPeliculaCine(contenedor, op = {}) {
   /* los encuadres se escriben como si el cuadro fuera de 1010 × 720: el campo vertical crece para conservar el ancho */
   const fovAncho = f => sangre ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * (1010 / 720) / (W / H)) * 180 / Math.PI : f;
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.setPixelRatio(op.escala || 1); r.setSize(W, H);   // { escala: 1.6, muestras: 4 }: fotos grandes y bordes suaves (simulacros)
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = A.expo; r.outputColorSpace = THREE.SRGBColorSpace;
   r.domElement.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`; contenedor.appendChild(r.domElement);
   const sc = new THREE.Scene();
@@ -159,7 +160,7 @@ export function crearPeliculaCine(contenedor, op = {}) {
   pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
   if (NP) sc.add(new THREE.Points(pg, new THREE.PointsMaterial({ map: pSpr, size: .05, transparent: true, opacity: .8 * A.polvo, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffcf96' })));
 
-  const comp = new EffectComposer(r); comp.addPass(new RenderPass(sc, cam));
+  const comp = op.muestras ? new EffectComposer(r, new THREE.WebGLRenderTarget(W * (op.escala || 1), H * (op.escala || 1), { type: THREE.HalfFloatType, samples: op.muestras })) : new EffectComposer(r); comp.addPass(new RenderPass(sc, cam));
   comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .55, .55, .8)); comp.addPass(new OutputPass());
   const grade = pasoGrado(A.grado, W, H); comp.addPass(grade);
 
