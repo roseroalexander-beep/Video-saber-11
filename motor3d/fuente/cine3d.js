@@ -104,7 +104,7 @@ export function crearPeliculaCine(contenedor, op = {}) {
     contenedor.appendChild(v); }   // el inglés se lee sobre la película
   /* los encuadres se escriben como si el cuadro fuera de 1010 × 720: el campo vertical crece para conservar el ancho */
   const fovAncho = f => sangre ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * (1010 / 720) / (W / H)) * 180 / Math.PI : f;
-  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });   // al lienzo solo llega un cuadro completo del postproceso: el suavizado ahí no cambia la imagen y cuesta
   r.setPixelRatio(op.escala || 1); r.setSize(W, H);   // { escala: 1.6, muestras: 4 }: fotos grandes y bordes suaves (simulacros)
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = A.expo; r.outputColorSpace = THREE.SRGBColorSpace;

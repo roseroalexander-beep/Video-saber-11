@@ -1,11 +1,12 @@
 #!/bin/bash
 # junta.sh NN → une videos/NN/partes/{a,b,c,d}.js en videos/NN/video.js y comprueba la sintaxis.
-# Las marcas //@COM3D (dentro de b.js) y //@COMZ (dentro de d.js) se reemplazan por com3d.js y comz.js.
+# Marcas: //@PEL (armazón de la película, pel.js, que trae dentro com3d.js), //@PEL2 (más piezas comunes), //@COM3D (b.js) y //@COMZ / //@ZON (d.js) se reemplazan por sus archivos.
 A="$(cd "$(dirname "$0")" && pwd)"; V="$A/../../videos/$1"
 python3 -I - "$A" "$V" <<'P'
-import sys
+import sys,os
 a,v=sys.argv[1:]; s=''.join(open(f'{v}/partes/{k}.js').read() for k in 'abcd')
-for m,f in (('//@COM3D\n','com3d.js'),('//@COMZ\n','comz.js')): s=s.replace(m,open(f'{a}/{f}').read())
+for m,f in (('//@PEL\n','pel.js'),('//@PEL2\n','pel2.js'),('//@COM3D\n','com3d.js'),('//@ZON\n','zon.js'),('//@ZON2\n','zon2.js'),('//@COMZ\n','comz.js')):
+    if m in s and os.path.exists(f'{a}/{f}'): s=s.replace(m,open(f'{a}/{f}').read())
 open(f'{v}/video.js','w').write(s)
 P
 node --check "$V/video.js" && echo ok
