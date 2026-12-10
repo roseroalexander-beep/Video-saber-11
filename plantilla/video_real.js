@@ -24,14 +24,15 @@ const SETS = {
   cabina: { hora: 'manana', ajuste: { sol: [.42, .27, -.7], env: 1, int: 4, expo: 1.12, nubes: .45 }, arma(L) { const P = P3D.int.cabina(L, { silla: 0 }); L.sc.add(P.g); return { anima: t => { P.anima(t); P.aire(1); } }; } },
 };
 const PLANOS = [   // a y b en segundos del video (los primeros 5 s son la portada)
-  // plano general: camina con el perro (el movimiento lo lleva la velocidad medida, para que los pies no patinen)
+  // plano general: camina con el perro. P3D.andar usa la caminata de una persona real y clava los pies (REALISMO.md, «Moverse como una persona»)
   { a: 0, b: 9, set: 'calle', quien: ['ana'], sombra: [0, 3, -5, 15, 50], ao: [.6, 1.4],
-    actua(t, R, S) { const v = P3D.medirVelocidad(R.ana, 'walk'), u = t - 5, z = -.75 + v * u, al = z > .02 ? -.16 : 0; R.ana.tramos = [['walk', -1, 99]]; R.ana.animo = 'calma'; R.ana.raiz.position.set(-.5 + .14 * z, al, z); R.ana.raiz.rotation.y = .14; R.ana.pose(t); S.perro.pose(t, { v, x: .48 + .1 * (z + .13), z: z + .13, y: al, giro: .12, jadea: 1 }); },
+    actua(t, R, S) { const v = 1.05, alto = t => S.A && S.A.s(t) > .02 ? -.16 : 0; S.A ||= P3D.andar(R.ana, { clip: 'andar_suelto', v, s0: -.75 - 5 * v, ruta: s => [-.5 + .14 * s, s], y: t => alto(t), mirada: [[-9, V(.4, 1.4, 9)], [6.2, V(.5, .5, 5)], [7.6, V(.2, 1.5, 12)]] });
+      const z = S.A.s(t); R.ana.animo = 'calma'; S.A.pose(t); S.perro.pose(t, { v, x: .48 + .1 * (z + .13), z: z + .13, y: alto(t), giro: .12, jadea: 1 }); },
     camara(t, _, R, L) { const h = pulso(t), k = cl((t - 5) / 4); L.mira([lp(1.15, .8, k) + h[0], lp(.85, 1.1, k) + h[1], lp(4.9, 8.75, k)], [lp(.1, .22, k), lp(1.05, .78, k), lp(-.6, 3.4, k)], 37); L.foco(5.2, .4); } },
   // primer plano: el lente se acerca, la cámara no (L.primerPlano)
   { a: 9, b: 14, set: 'cabina', quien: ['ana', 'leo'], sombra: [-.1, 1.35, -.95, 1.4, 14], ao: [.05, .9],
-    actua(t, R) { const { ana, leo } = R, u = t - 9; ana.tramos = []; leo.tramos = []; ana.raiz.position.set(-.12, 0, -1.02); ana.raiz.rotation.y = .1; leo.raiz.position.set(1.15, 0, -.2); leo.raiz.rotation.y = -1.3;
-      ana.animo = 'concentracion'; ana.gestos = [[1.4, 3.2, 'duda'], [3.3, 9, 'alivio']]; ana.habla = [[1.6, 3, '¿y si falta un dato?']]; ana.parpadeos = [1.3, 3.25]; ana.pose(u); leo.pose(u + 5); P3D.inclinar(ana, .14); const k = sm((u - 1.3) / .38); P3D.mirarA(ana, V(lp(0, .75, k), lp(1.12, 1.5, k), lp(-.05, .6, k)), .8); },
+    actua(t, R, S) { const { ana, leo } = R, u = t - 9; S.Q ||= { ana: P3D.quieto(ana, { clip: 'explicar_calma', x: -.12, z: -1.02, giro: .1, cabeza: .8, parpadeos: [3.25], mirada: [[-9, V(0, 1.12, -.05)], [1.3, V(.75, 1.5, .6)]] }), leo: P3D.quieto(leo, { clip: 'cambia_peso', x: 1.15, z: -.2, giro: -1.3, mirada: [[-9, () => P3D.rostroDe(ana)]] }) };
+      ana.animo = 'concentracion'; ana.gestos = [[1.4, 3.2, 'duda'], [3.3, 9, 'alivio']]; ana.habla = [[1.6, 3, '¿y si falta un dato?']]; S.Q.ana.pose(u); P3D.inclinar(ana, .14); S.Q.leo.pose(u); },
     camara(t, k, R, L) { L.primerPlano(P3D.rostroDe(R.ana), { ancho: lp(.52, .42, sm(k)), az: lp(.34, .2, k), mano: pulso(t), luz: { contra: 0, relleno: 1.05 } }); } },
 ];
 let peli = null, fotoPortada = null;

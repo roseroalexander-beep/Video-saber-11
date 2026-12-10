@@ -6,6 +6,7 @@ Nada de esto se sube al repositorio, salvo `registro.npz` (la tabla de correspon
 | Cuerpos, piel, ropa, formas | MakeHuman, en el paquete npm `ara3d-data` y en `makehuman` y `mpfb2` | CC0 |
 | Rostro, 53 gestos, ojos, dientes | ICT-FaceKit | MIT, © 2020 USC Institute for Creative Technologies |
 | Movimientos grabados | `ara3d` 0.26.0 (código MIT, © Joshua Olatunde), con capturas de la CMU Graphics Lab Motion Capture Database | libres, también para uso comercial |
+| Caminar, esperar, conversar y reírse (`capturas.json`) | CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), en BVH de B. Hahne, copia de `una-dinosauria/cmu-mocap` | libre, también para uso comercial; no se puede revender la captura sola |
 | Xbot y sus movimientos | ejemplos de three.js | los de ese ejemplo |
 
 ## Aviso de ICT-FaceKit (MIT)

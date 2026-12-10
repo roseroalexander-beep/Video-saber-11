@@ -6,6 +6,7 @@ import * as PER from './personaje3d.js';
 import * as KIT from './kit3d.js';
 import * as CINE from './cine3d.js';
 import * as ACT from './actuacion3d.js';
+import * as AND from './andar3d.js';
 import * as PE2 from './persona3d.js';
 import { VESTUARIO3D } from './vestuario3d.js';
 import * as HUM from './humano3d.js';
@@ -37,4 +38,4 @@ async function reparto(def, P) {
 }
 /* los letreros 3D se dibujan con Poppins: esperar la fuente antes de crear el escenario (si no, salen en letra con serifa) */
 const fuentes = () => Promise.all([document.fonts.load('700 96px Poppins'), document.fonts.load('700 40px ArialX'), document.fonts.ready]);
-window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes, VESTUARIO3D, ciu: CIU, mtr: MTR, pla: PLA, luz: LUZ, lug: LUG, ani: ANI, int: INT, rostroDe: REA.rostroDe, peliculaReal: (c, o) => REA.peliculaReal(c, o, cargarModelo) }, PER, PE2, ROS, HUM, CINE, ACT, KIT);   // KIT al final: su crearPelicula decide entre toon y cine
+window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes, VESTUARIO3D, ciu: CIU, mtr: MTR, pla: PLA, luz: LUZ, lug: LUG, ani: ANI, int: INT, rostroDe: REA.rostroDe, peliculaReal: (c, o) => REA.peliculaReal(c, o, cargarModelo) }, PER, PE2, ROS, HUM, CINE, ACT, AND, KIT);   // KIT al final: su crearPelicula decide entre toon y cine

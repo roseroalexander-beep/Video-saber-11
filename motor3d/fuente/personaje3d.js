@@ -165,11 +165,11 @@ export function crearPersonaje(gltf, asp) {
 /* velocidad de avance (m/s) que corresponde a un movimiento, medida con el pie apoyado: si el personaje
    avanza a esta velocidad (× la velocidad de reproducción), los pies no patinan */
 export function medirVelocidad(P, clip) {
-  const B = P.huesos, d = P.acc[clip].getClip().duration, N = 240, L = [], Rr = [], v = new THREE.Vector3(), tr = P.tramos;
+  const B = P.huesos, d = P.acc[clip].getClip().duration, N = 240, L = [], Rr = [], v = new THREE.Vector3(), tr = P.tramos, mz = P.mezcla; P.mezcla = null;
   const p0 = P.raiz.position.clone(), r0 = P.raiz.rotation.clone(); P.raiz.position.set(0, 0, 0); P.raiz.rotation.set(0, 0, 0);
   for (let i = 0; i <= N; i++) { P.tramos = [[clip, -10, 99, .001]]; P.pose(10 + d * i / N); P.raiz.updateMatrixWorld(true);
     B.LeftToeBase.getWorldPosition(v); L.push([v.y, v.z]); B.RightToeBase.getWorldPosition(v); Rr.push([v.y, v.z]); }
   const vel = []; for (let i = 1; i <= N; i++) { const f = L[i][0] < Rr[i][0] ? L : Rr; vel.push(-(f[i][1] - f[i - 1][1]) / (d / N)); }
-  vel.sort((x, y) => x - y); P.tramos = tr; P.raiz.position.copy(p0); P.raiz.rotation.copy(r0);
+  vel.sort((x, y) => x - y); P.tramos = tr; P.mezcla = mz; P.raiz.position.copy(p0); P.raiz.rotation.copy(r0);
   return vel[Math.floor(vel.length * .5)];
 }

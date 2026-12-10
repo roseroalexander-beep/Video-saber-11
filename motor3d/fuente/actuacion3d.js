@@ -20,7 +20,7 @@ export function apuntaW(per, nb, nh, dw, k = 1) { const b = per.huesos[nb]; b.pa
   const d = dw.clone().applyQuaternion(qa.invert()).normalize();
   // gira lo mínimo desde la dirección actual (conserva el giro natural del hueso)
   const act = per.huesos[nh].position.clone().normalize().applyQuaternion(b.quaternion); qb.setFromUnitVectors(act, d).multiply(b.quaternion); b.quaternion.slerp(qb, k); b.updateMatrixWorld(true); }
-function cadena(per, n1, n2, n3, T, polo, k) { const S = huesoEn(per, n1), m = huesoEn(per, n2), f = huesoEn(per, n3), L1 = S.distanceTo(m), L2 = m.distanceTo(f);
+export function cadena(per, n1, n2, n3, T, polo, k) { const S = huesoEn(per, n1), m = huesoEn(per, n2), f = huesoEn(per, n3), L1 = S.distanceTo(m), L2 = m.distanceTo(f);
   const D = T.clone().sub(S), d = cl(D.length(), .05, (L1 + L2) * .998), dir = D.normalize(), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
   const p = polo.clone().sub(dir.clone().multiplyScalar(polo.dot(dir))).normalize(), E = S.clone().addScaledVector(dir, a).addScaledVector(p, hh), F = S.clone().addScaledVector(dir, d);
   apuntaW(per, n1, n2, E.clone().sub(S), k); apuntaW(per, n2, n3, F.sub(E), k); }

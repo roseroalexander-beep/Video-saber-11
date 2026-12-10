@@ -63,18 +63,44 @@ Ejemplo probado: la paloma que se posa en la cabeza (`P3D.ani.paloma()`). `q.pos
 - `p.cara = { browInnerUp: .3, … }` suma músculos sueltos (nombres ARKit).
 - Movimientos del cuerpo: los de Xbot (idle, walk, run…) y unos 70 más en `movimientos.py` (sentarse, sentado, pararse, senalar, hablar_gestos, telefono, escribir_tablero, senalar_tablero, barrer, recoger, dejar, abrir_puerta, empujar, cargar_caminar, saludar, celebrar, aplaudir, reir, bicicleta, moto, conducir, canoa, remar, caballo…).
 
+### Moverse como una persona (`fuente/andar3d.js`)
+Los movimientos son grabaciones de personas reales, largas y con su avance. El pie que pisa queda clavado (0,1 cm/s; antes resbalaba unos 8), la rodilla se dobla a su ritmo, el talón se levanta al empujar, las manos van sueltas y el pelo largo se mece.
+
+```js
+const A = P3D.andar(p, { clip: 'andar_suelto', v: 1, fase: .3, ruta: s => [x(s), z(s)], y: .03, mirada: [[-9, punto], [1.5, t => P3D.rostroDe(otra)]] });  A.pose(t);
+const Q = P3D.quieto(p, { clip: 'explicar_manos', t0: 10.3, x, z, giro, mirada });  Q.pose(t);
+```
+- **Se crea una vez y se llama en cada cuadro.** `actua` guarda A o Q la primera vez (`M.a1 ||= …`); la postura depende solo de `t`.
+- **Cada persona, su caminata.** Nunca dos personas del mismo plano con el mismo clip, y siempre con `fase` distinta. `A.ritmo` debe quedar entre 0,85 y 1,15: si no, se cambia el clip o la velocidad.
+- **Nadie quieto de verdad**: quien espera o escucha usa `quieto` con `cambia_peso`, `quieto_mujer`, `esperar`…
+- **Mirada**: `mirada: [[t, punto], …]`. Primero saltan los ojos con un parpadeo, luego gira la cabeza y al final el pecho. Reemplaza a `mirarA` en estos planos.
+- **Tomas completas** (`tipo: libre`): `llega_casual`, `llega_tranquila`, `arranca_casual`, `toma_taza`, `recoge_normal`, `reirse`, `reirse2`. Con `ancla: 'fin'`, el final de la toma cae en `x, z, giro`. Con `reloj: t => …` se acomoda el instante a la historia.
+- `P3D.manosCintura(p, k)` apoya las manos en la cadera. `P3D.orientaMano(p, lado, dedos, palma, k)` gira una mano. Se llaman después de `pose`.
+
+| Quién | Caminata |
+|---|---|
+| Niña o niño | `andar_alegre` |
+| Adolescente | `andar`, `andar_casual` |
+| Mujer | `andar_suelto`, `andar_mujer`, `andar_mujer2` |
+| Hombre | `andar_sereno`, `andar_parejo`, `andar_amplio`; con prisa: `andar_firme` |
+| Mayor | `andar_tranquilo`, `andar_lento` |
+
+Otra acción: se busca en el índice de Carnegie Mellon (unas 2.500 tomas), se agrega a `humano/capturas.json`, se borra `modelos/capturas.js` y se corre `setup3d.sh`.
+
 ### Reglas del primer plano (por esto se veían deformes)
 1. **El lente se acerca, la cámara no.** `L.primerPlano(P3D.rostroDe(p), { ancho })` deja la cámara a 1,35 m y ajusta el lente. A 60 cm con lente abierto, la nariz y la mandíbula crecen y el rostro se deforma. `ancho`: 0,36 muy cerca · 0,5 primer plano · 0,8 plano medio.
 2. **Sombra y rincones pequeños**: `sombra: [x, y, z, 1.4, 14]` y `ao: [.05, .9]` en el plano.
 3. **Luz de retrato**: `luz: { contra, relleno }`. Si el sol ya entra por detrás, `contra: 0`.
 4. **Nunca una sola emoción quieta**: dos o tres cambios por plano largo, cada uno con su parpadeo y su mirada.
-5. La foto de la portada sale de un instante con los ojos abiertos y un gesto claro.
+5. **La cámara depende solo de `t`**: alturas y centros escritos como números, nunca guardados del primer cuadro. Con dos procesos de render, cada uno guardaría uno distinto y la imagen salta unos píxeles.
+6. La foto de la portada sale de un instante con los ojos abiertos y un gesto claro.
 
 ## Piezas
 | Archivo | Qué trae | Dónde queda |
 |---|---|---|
 | `humano/humano.py`, `rostro.py`, `pelo.py` | arman a cada persona | `python3 motor3d/humano/humano.py personas.json personas.js` |
 | `fuente/humano3d.js`, `rostro3d.js` | movimiento, gestos, mirada, parpadeo y labios | `await P3D.crearHumano(gltf, P3D_HUMANOS.nombre)` |
+| `fuente/andar3d.js` | caminar, esperar y reaccionar con captura de personas reales | `P3D.andar(p, {…})`, `P3D.quieto(p, {…})` |
 | `fuente/real3d.js` | la película de un video: lugares, planos y reparto | `P3D.peliculaReal(movieW, { reparto, sets, planos })` |
 | `fuente/materia3d.js` | materiales con relieve: revoque, teja, ladrillo, adoquín, andén, madera, veta, zinc, pasto | `P3D.mtr.material('teja')` |
 | `fuente/ciudad3d.js` | casas con ventanas hundidas, rejas, balcones, portones, tejados, locales, postes y cables | `P3D.ciu.casa(O, { estilo, pisos, color… })` |
@@ -96,4 +122,4 @@ El motor anterior en modo cine tarda ≈ 0,57 s por cuadro.
 
 ## Falta
 - Prendas de oficio sobre este cuerpo (bata, delantal, ruana) y más interiores.
-- Que el cabello largo se mueva con el viento y con los giros.
+- Que la ropa suelta se mueva con el cuerpo, y que una persona pase de caminar a detenerse en cualquier punto (hoy se usa una toma completa).
