@@ -41,6 +41,9 @@ n = int(.35 * SR); tt = np.arange(n) / SR; S['clavar'] = (lp(rng.normal(0, 1, n)
 n = int(.14 * SR); tt = np.arange(n) / SR; S['bip'] = np.sin(2 * np.pi * 1760 * tt) * env(n, .005, .05) * .07
 n = int(.9 * SR); tt = np.arange(n) / SR; S['alarma'] = (np.sin(2 * np.pi * 880 * tt) * (tt < .42) + np.sin(2 * np.pi * 660 * tt) * (tt >= .42)) * env(n, .01, .08) * .07
 n = int(.07 * SR); tt = np.arange(n) / SR; S['tecla'] = (bp(rng.normal(0, 1, n), 1200, 5200) * np.exp(-tt * 70) + np.sin(2 * np.pi * 190 * tt) * np.exp(-tt * 60)) * .16
+n = int(3.2 * SR); tt = np.arange(n) / SR; S['lluvia'] = bp(rng.normal(0, 1, n), 900, 7000) * (.8 + .2 * np.sin(2 * np.pi * 1.3 * tt)) * env(n, .8, 1.0) * .05
+n = int(2.6 * SR); tt = np.arange(n) / SR; S['trueno'] = lp(rng.normal(0, 1, n), 150) * (np.exp(-tt * 1.6) + .6 * np.exp(-((tt - .7) / .3) ** 2)) * env(n, .06, .8) * 1.5
+n = int(.16 * SR); tt = np.arange(n) / SR; S['gota'] = np.sin(2 * np.pi * np.cumsum(np.linspace(620, 1500, n)) / SR) * np.exp(-tt * 26) * .22
 fx = np.zeros((N, 2))
 for e in cfg['sfx']:
     k = e['k']
