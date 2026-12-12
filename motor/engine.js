@@ -422,8 +422,11 @@ function miniGrid(Z, L, poly, x, y, sz = 260, ink = '#1f2a44') {
 /* termina el armado: subtítulos (última frase = invitación al enlace, sin español), encabezado, portada, cierre y READY */
 function finish(c) {
   const last = SENTS.length - 1;
-  buildOutro({ t0: c.tOut, t3: SENTS[last - 1].t0, t5: palabra('sigue', SENTS[last - 1].t0), tLink: SENTS[last].t0 });
-  buildSubs(SENTS.map((x, i) => i === last ? Object.assign({}, x, { es: '' }) : x), c.EN, { from: 5 });
+  // el cierre se ancla a las frases por su contenido: «Guarda la lista…» y «Sigue el enlace…» (aunque vengan partidas en dos subtítulos)
+  const kE = SENTS.findIndex(x => /^sigue el enlace/i.test(x.es.trim())), kLink = kE >= 0 ? kE : last;
+  const kG = SENTS.findIndex(x => /^guarda la lista/i.test(x.es.trim())), tG = kG >= 0 && kG < kLink ? SENTS[kG].t0 : SENTS[kLink - 1].t0;
+  buildOutro({ t0: c.tOut, t3: c.t3 ?? tG, t5: c.t5 ?? palabra('sigue', tG), tLink: c.tLink ?? SENTS[kLink].t0 });
+  buildSubs(SENTS.map((x, i) => i >= kLink ? Object.assign({}, x, { es: '' }) : x), c.EN, { from: 5 });
   buildHeader(c.tema);
   buildCover(c.portada);
   // window.ESPERAR: promesas que deben terminar antes de grabar (p. ej. la película 3D y la foto de la portada)
