@@ -1,0 +1,21 @@
+import sys; sys.path.insert(0, 'motor/sonido'); from hoja import Hoja
+H = Hoja('videos/NN', 140.0, 'La final de baloncesto', 'orquesta', 1008)
+H.esc([(0, 'intriga', .48), (7.11, 'triunfo', .45), (10.58, 'trabajo', .4), (16.71, 'descubre', .45), (25.26, 'humor', .45), (35.95, 'duda', .42), (38.42, 'razona', .4), (57.54, 'duda', .3, dict(capas=[])),
+       (59.42, 'razona', .46), (71.92, 'trabajo', .45), (84.69, 'razona', .46), (91.34, 'triunfo', .5), (96.28, 'descubre', .45), (104.26, 'humor', .45), (107.6, 'tension', .35), (109.4, 'humor', .5), (113.92, 'triunfo', .55), (116.0, 'calma', .42), (122.66, 'alivio', .45), (128.45, 'cierre', .5)])
+H.acentos([(7.11, 'cortina', .45), (18.5, 'brillo', .4), (20.6, 'brillo', .4), (22.9, 'cae', .35), (24.8, 'cae', .35), (34.7, 'sube', .4), (70.6, 'brillo', .45), (83.6, 'brillo', .45), (89.9, 'sube', .5), (93.2, 'brillo', .5), (102.9, 'golpe', .35), (108.0, 'cae', .4), (114.6, 'sube_golpe', .6), (115.0, 'brillo', .5)])
+H.vacio(57.54, 59.3, .25); H.vacio(106.9, 107.6, .12)
+for a, b, k, v in [(0, 10.58, 'barrio', .3), (10.58, 128.45, 'cabina', .12), (128.45, 140.0, 'barrio', .3)]: H.amb(a, b, k, v)
+H.cortes([7.11, 10.58, 16.71, 19.0, 21.25, 23.3, 25.26, 29.7, 35.95, 47.99, 59.42, 65.84, 71.92, 84.69, 91.34, 96.28, 104.26, 107.6, 109.4, 113.92, 121.3, 128.45], .14)
+for t0 in (1.2, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0, 49.0, 49.7, 50.4, 51.1, 51.8, 52.5, 53.2, 54.0, 54.7, 55.4): H.pel(t0, 'pop_3', .12, .1)
+for t0, ok in ((17.0, 1), (19.25, 1), (21.45, 0), (23.45, 0)):
+    H.pel(t0 + .6, 'whoosh_1', .14, 0); H.pel(t0 + 1.55, 'whoosh_fast' if ok else 'metal', .2, 0)
+H.pel(3.0, 'crowd_cheer', .2, 0, a=0, b=4.0); H.pel(18.7, 'crowd_cheer', .16, 0, a=0, b=2.0); H.pel(20.9, 'crowd_cheer', .16, 0, a=0, b=2.0); H.pel(93.0, 'crowd_cheer', .2, 0, a=0, b=3.0); H.pel(117.0, 'crowd_cheer', .22, 0, a=0, b=5.0); H.pel(121.5, 'applause', .2, 0, a=0, b=4.0)
+H.pel(11.5, 'lapiz', .14, -.1, a=0, b=3.0); H.pel(66.5, 'boton', .14, -.1); H.pel(67.2, 'boton', .14, -.1); H.pel(68.0, 'boton', .14, -.1); H.pel(85.4, 'cartoon_3', .14, 0); H.pel(106.4, 'papel', .2, 0)
+H.pel(107.8, 'whoosh_deep', .2, 0); H.pel(108.0, 'gota', .25, 0); H.pel(109.6, 'cartoon_1', .16, 0); H.pel(110.2, 'palmada', .14, 0); H.pel(98.0, 'palmada', .16, 0)
+H.mat(4.4, 'aparece'); H.mat(5.8, 'error', .5); H.mat(7.3, 'aparece'); H.mat(10.8, 'aparece'); H.mat(14.9, 'dato'); H.mat(18.55, 'dato'); H.mat(19.2, 'dato'); H.mat(22.12, 'dato'); H.mat(23.48, 'dato'); H.mat(29.7, 'aparece'); H.mat(32.41, 'error', .4)
+H.mat(36.1, 'aparece'); H.opc([38.42, 43.16, 47.99, 52.85])
+H.mat(59.6, 'aparece'); H.mat(63.06, 'resultado'); H.mat(64.8, 'resultado'); H.mat(67.4, 'resultado'); H.mat(68.86, 'resultado'); H.mat(70.1, 'acierto', .5); H.mat(73.26, 'error', .5); H.mat(79.34, 'resultado'); H.mat(83.21, 'resultado'); H.mat(89.43, 'acierto', .7)
+H.mat(97.2, 'aparece'); H.mat(98.4, 'dato'); H.mat(100.8, 'dato'); H.mat(102.3, 'acierto', .5); H.mat(104.5, 'aparece'); H.mat(109.6, 'aparece'); H.mat(111.2, 'acierto', .6)
+H.mat(114.5, 'acierto', 1); H.mat(115.9, 'descarta'); H.mat(117.5, 'error'); H.mat(119.6, 'descarta'); H.mat(121.0, 'error'); H.mat(122.8, 'descarta'); H.mat(125.0, 'error')
+H.mat(128.6, 'invita'); H.mat(131.5, 'invita'); H.mat(136.0, 'invita')
+H.guarda()
