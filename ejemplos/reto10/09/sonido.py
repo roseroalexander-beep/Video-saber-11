@@ -1,0 +1,17 @@
+import sys; sys.path.insert(0, 'motor/sonido'); from hoja import Hoja
+H = Hoja('videos/NN', 116.5, 'El grabado al revés', 'andina', 1009)
+H.esc([(0, 'intriga', .45), (5.48, 'amanecer', .42), (8.76, 'trabajo', .42), (18.73, 'descubre', .42), (29.49, 'duda', .42), (31.15, 'razona', .4), (43.82, 'duda', .3, dict(capas=[])),
+       (45.49, 'razona', .46), (60.47, 'trabajo', .45), (69.4, 'triunfo', .5), (75.4, 'alivio', .42), (77.29, 'humor', .42), (85.2, 'tension', .35), (87.4, 'humor', .5), (90.91, 'triunfo', .55), (92.5, 'calma', .42), (100.34, 'alivio', .45), (104.71, 'cierre', .5)])
+H.acentos([(5.48, 'cortina', .45), (17.6, 'brillo', .4), (22.6, 'sube', .4), (24.0, 'golpe', .3), (49.9, 'brillo', .45), (59.1, 'brillo', .45), (67.0, 'sube', .45), (72.9, 'brillo', .5), (83.2, 'cae', .45), (85.4, 'golpe', .35), (91.6, 'sube_golpe', .6), (92.0, 'brillo', .5)])
+H.vacio(43.82, 45.4, .25); H.vacio(84.6, 85.3, .12)
+for a, b, k, v in [(0, 8.76, 'barrio', .3), (8.76, 104.71, 'cabina', .12), (104.71, 116.5, 'barrio', .3)]: H.amb(a, b, k, v)
+H.cortes([5.48, 8.76, 18.73, 20.89, 29.49, 38.07, 45.49, 60.47, 69.4, 75.4, 77.29, 81.78, 85.2, 87.4, 90.91, 104.71], .14)
+H.pel(1.0, 'birds_1', .14, -.3, a=0, b=2.0); H.pel(2.0, 'footsteps_gravel', .12, .1, a=0, b=3.0); H.pel(11.0, 'lapiz', .14, 0, a=0, b=4.0); H.pel(19.0, 'desliza', .16, 0, a=0, b=1.6)
+H.pel(22.0, 'papel', .16, 0); H.pel(24.0, 'palmada', .16, 0); H.pel(24.6, 'palmada', .12, 0); H.pel(61.0, 'desliza', .14, 0, a=0, b=3.0); H.pel(72.4, 'papel_arruga', .18, 0); H.pel(79.0, 'lapiz', .14, 0, a=0, b=2.0); H.pel(82.2, 'papel', .16, 0)
+H.pel(85.3, 'aleteo', .25, -.2); H.pel(85.5, 'cartoon_2', .16, -.1); H.pel(87.8, 'laugh_2', .2, .1, a=0, b=1.8); H.pel(98.5, 'laugh_3', .18, .1, a=0, b=1.8); H.pel(106.0, 'birds_2', .14, -.2, a=0, b=2.4)
+H.mat(4.3, 'aparece'); H.mat(5.0, 'error', .5); H.mat(5.7, 'aparece'); H.mat(9.0, 'aparece'); H.mat(13.44, 'dato'); H.mat(14.87, 'dato'); H.mat(16.68, 'dato'); H.mat(18.73, 'aparece'); H.mat(22.0, 'opera'); H.mat(25.5, 'dato')
+H.mat(29.6, 'aparece'); H.opc([31.15, 33.22, 38.07, 40.88])
+H.mat(45.7, 'aparece'); H.mat(47.73, 'dato'); H.mat(51.1, 'aparece'); H.mat(53.0, 'opera'); H.mat(55.05, 'opera'); H.mat(57.2, 'resultado'); H.mat(60.6, 'aparece'); H.mat(63.23, 'dato'); H.mat(64.72, 'dato'); H.mat(66.18, 'dato'); H.mat(67.4, 'acierto', .6)
+H.mat(77.5, 'aparece'); H.mat(81.78, 'opera'); H.mat(83.2, 'error'); H.mat(91.6, 'acierto', 1); H.mat(92.6, 'descarta'); H.mat(93.5, 'error'); H.mat(95.1, 'descarta'); H.mat(96.5, 'error'); H.mat(100.5, 'acierto', .6)
+H.mat(104.9, 'invita'); H.mat(107.8, 'invita'); H.mat(112.5, 'invita')
+H.guarda()
