@@ -117,6 +117,19 @@ Sonidos nuevos en `mix.py`: `paso`, `carrera`, `metal` (persiana), `campana` (ll
 - En una órbita alrededor de un personaje, el punto de mira debe pasar pronto a su cara, o el personaje sale del cuadro a mitad del movimiento.
 - El modelo (Xbot, de los ejemplos de three.js; sus movimientos vienen de Mixamo) se descarga en cada chat y no se sube al repositorio. Para publicar con más tranquilidad y tener más movimientos, conviene usar los de la cuenta de Mixamo de Alex.
 
+**Reto 11 (12-dic-2026, diez videos seguidos)**
+- Nombres de las ayudas que no se deben reutilizar en las partes: `FO` (plano activo), `PLA`, `VID`, `EL`, `fila`, `tVen`, `yT`… Antes de escribir: `grep -ow NOMBRE motor3d/ayudas/*.js`. Un choque da NaN en la cámara o una página que no arranca sin error visible.
+- Un `const` dentro de un bloque `{ }` de b.js no existe en c.js: declarar `let X = null` fuera del bloque.
+- `Cy` acepta solo 4 argumentos: para un cilindro abierto (canasto, megáfono, pantalla curva) usar `new THREE.CylinderGeometry(…, 1, true)`.
+- Los pools (`pool.pon`, `gente(n).pon`, `suave`) van en coordenadas del mundo: en un set desplazado se suma su x.
+- Dentro de `ESCENA` el tiempo ya es el de la película: no volver a llamar `mtime(t)`.
+- `P3D.mirarA` gira la cabeza respecto al frente de la raíz y los clips ya giran el torso: el primer plano va de frente, en la línea de la mirada (calcular con `haciaY`).
+- Antes de renderizar, una hoja de un cuadro por segundo en miniatura encuentra cámaras dentro de un personaje, de un árbol o encima de un techo.
+- Objetos pequeños en vuelo (un avión de papel): color que contraste con el fondo y contraplano desde donde llegan.
+- Personas en barro o agua hasta las rodillas: `pon(p, x, z, ry, -.38)` y un suelo opaco tapa las piernas; `agachado` necesita bajar la raíz ≈ .42.
+- En el turno sobre una mesa o un piso, esconder lo que tapa la figura (sombreros, canastos) y dejar las etiquetas fuera del 14 % de arriba y del 12 % de abajo.
+- `motor/engine.js` `finish()`: el cierre se ancla por contenido a «Guarda la lista…» y «Sigue el enlace…», así que esas frases pueden venir partidas en dos subtítulos.
+
 ## Personaje 2 con vestuario (`persona3d.js` + `vestuario3d.js`, desde el 7-dic-2026)
 Mismo esqueleto y mismos movimientos, pero con cuerpo y telas continuas que se doblan, manos con dedos, rostro modelado y ropa por prendas. Se activa con `ropa` en el reparto; **sin `ropa` sale el personaje de siempre**, así que los videos viejos no cambian (comprobado cuadro contra cuadro).
 ```js
