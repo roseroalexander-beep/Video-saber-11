@@ -13,7 +13,7 @@ ap = argparse.ArgumentParser(); ap.add_argument('dir'); ap.add_argument('--accio
 ap.add_argument('--lugar', type=float); ap.add_argument('--maqueta', nargs=2); ap.add_argument('--fps', type=float, default=30); ap.add_argument('--y', type=int, default=1040)
 ap.add_argument('--rehacer', action='store_true'); a = ap.parse_args()
 F = os.path.join(a.dir, 'frames'); C = os.path.join(a.dir, 'caja'); os.makedirs(C, exist_ok=True)
-def cuadro(t): return Image.open(os.path.join(F, f'f{int(round(t * a.fps)):05d}.jpg'))
+def cuadro(t): return Image.open(os.path.join(F, f'f{int(round(t * a.fps)) + 1:05d}.jpg'))   # render.py guarda el instante i/30 como f{i+1}
 peli = lambda im: im.crop((0, a.y, 1080, a.y + 605))
 if a.maqueta:
     md, i0 = a.maqueta[0], int(a.maqueta[1])
@@ -27,7 +27,7 @@ cuadro(5.0).crop((0, 975, 1080, 1920)).save(f'{C}/d0.jpg', quality=94)
 if a.rehacer:
     n = 0
     for i in range(int(5 * a.fps)):
-        f = os.path.join(F, f'f{i:05d}.jpg')
+        f = os.path.join(F, f'f{i + 1:05d}.jpg')
         if os.path.exists(f): os.remove(f); n += 1
     print(f'borrados {n} cuadros de la portada: corre otra vez motor/rend.sh {a.dir}')
 print('caja lista en', C)
