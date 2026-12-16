@@ -46,6 +46,9 @@ Alex pidió que la película de abajo se vea más atractiva para redes. Entre oc
 - **Receta de energía** (la que funcionó en la Muestra 6): cortes cerca de las caras cada 1–2 s en los momentos clave; burbuja de reacción mientras sigue el plano general; cámara lenta con latido en el momento decisivo; cuadro de impacto y onomatopeya en el resultado; humor al final (la paloma). Arriba sigue siendo solo la matemática: las onomatopeyas y los efectos nunca muestran números ni operaciones.
 - **Rostros**: en primeros planos usar el clip `de_pie` (el clip `esperar_joven` gira el torso y deja la cara de perfil).
 
+## Estilo «Pulso vivo» (16-dic-2026, aprobado por Alex)
+Cuatro modos de animación, uno por momento de la historia, con colores vivos, tinta índigo de contorno y un solo pulso de 120 por minuto: **Maqueta viva** (gancho y cierre, de Memphis Diorama), **Ilustración con energía** (la acción, Muestra 7 con más color), **Tableta a lápiz** (la matemática de arriba, sin recuadro) y **Ronda de concurso** (opciones y descartes con sellos). Ejemplo completo, cómo se arma y licencias: `ejemplos/pulso-vivo/LEEME.md`.
+
 ## Patrón de video.js (ejemplo completo: `ejemplos/pelicula-3d`)
 1. `MV.style.display = 'none'`: la película 3D reemplaza al SVG.
 2. `const armado = (async () => { … })(); ESPERAR.push(armado);`: `finish()` espera la película antes de dar READY.
