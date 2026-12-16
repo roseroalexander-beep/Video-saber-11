@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const [,, t = '1.2', outp = 'dio.png'] = process.argv;
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--allow-file-access-from-files', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const pg = await b.newPage({ viewport: { width: 1080, height: 945 } });
+const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => m.type() === 'error' && errs.push(m.text()));
+await pg.goto('file://' + process.cwd() + '/index.html');
+await pg.waitForFunction('window.READY === true', null, { timeout: 120000 }).catch(() => {});
+if (errs.length) console.log('ERR', errs.slice(0, 5));
+await pg.evaluate(t => window.renderAt(+t), t);
+await (await pg.$('#out')).screenshot({ path: outp });
+await b.close(); console.log('ok', outp);
