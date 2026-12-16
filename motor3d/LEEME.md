@@ -33,6 +33,19 @@ Atmósfera propia: `{ atm: { base: 'atardecer', faroles: 0, grado: { sat: 1.2 } 
 Pinceladas: solo arcos curvos en las esquinas (rojo, dorado, cian), fuera del encabezado y del inglés. **No** franjas diagonales arriba y abajo: a Alex no le gustan.
 Render en modo cine: ≈ 0,57 s por cuadro con 2 procesos (un video de 2:30 en unos 21 min).
 
+## Estilo «Ilustración semirrealista» y capa de energía (15-dic-2026, elegido por Alex)
+Alex pidió que la película de abajo se vea más atractiva para redes. Entre ocho muestras eligió la **Muestra 7**: los personajes, la ropa, los movimientos y los escenarios detallados del motor, pintados con la luz y los colores de su imagen de referencia, más la capa de energía de la Muestra 6. Ejemplo completo (13 s, «El tiro de tres»): `ejemplos/ilustracion-energia`.
+- **Atmósfera**: `const ATM = P3D.atmIlustracion('mediodia')` (o `'nublado'`, `'atardecer'`, `'noche'`). Devuelve la atmósfera completa de esa hora con el grado de la ilustración: sombras frías, luces cálidas, saturación un poco más alta, sin trazos de grafito, niebla más suave. La hora del día se respeta (regla de Alex del 5-dic-2026). Cambios propios: `P3D.atmIlustracion('atardecer', { expo: .95, grado: { sat: 1.2 } })`. En mediodía son los valores exactos de la Muestra 7 (cielo azul pálido con luz de ventana, `expo .9`, `niebla .003`); en `CFG` del video conviene `bloom: .2, umbral: .93`.
+- **Pasada de ilustración**: `P3D.pasoIlustracion(P)` una vez, después de crear la película. Va antes de la salida de color: luz en 4 bandas suaves, sombras azuladas, luces cálidas, trazo fino en los bordes y grano de pincel. Opciones: `{ bandas: 4, mezcla: .5, frio: .65, calido: .5, linea: .7, grano: .025 }`.
+- **Capa de energía** (`ayudas/energia.js`, marca `//@ENERGIA` en `b.js` después de `//@PEL3`; los efectos `FX` vienen de `motor/efectos2d.js`, que `plantilla/index3d.html` ya carga):
+  - `ENERGIA.lento(a, b, .22)` → función de tiempo con cámara lenta entre `a` y `b` (la acción usa `lento(t)`).
+  - `const E = ENERGIA.capa(P, MW)` → lienzo encima de la película; en cada cuadro `E.limpiar()`, los efectos con `E.fg`, `E.W`, `E.H` y `E.scr(vector3)` (posición en pantalla).
+  - `const bp = E.burbuja(t, [[desde, hasta, persona, distancia], …])` … efectos … `E.dibujarBurbuja(bp)`: primer plano de la reacción con otra cámara, junto a la cabeza.
+  - `E.impacto(t, t0)`: 2 cuadros en tres tintas (blanco, rojo, tinta) y un destello blanco que se apaga en 0,33 s.
+  - `FX`: líneas de velocidad (`velocidad`) y de enfoque (`enfoque`), onomatopeyas, destellos, gota de sudor, signos («?!»), notas, motas de luz, rayas de estela, anillo.
+- **Receta de energía** (la que funcionó en la Muestra 6): cortes cerca de las caras cada 1–2 s en los momentos clave; burbuja de reacción mientras sigue el plano general; cámara lenta con latido en el momento decisivo; cuadro de impacto y onomatopeya en el resultado; humor al final (la paloma). Arriba sigue siendo solo la matemática: las onomatopeyas y los efectos nunca muestran números ni operaciones.
+- **Rostros**: en primeros planos usar el clip `de_pie` (el clip `esperar_joven` gira el torso y deja la cara de perfil).
+
 ## Patrón de video.js (ejemplo completo: `ejemplos/pelicula-3d`)
 1. `MV.style.display = 'none'`: la película 3D reemplaza al SVG.
 2. `const armado = (async () => { … })(); ESPERAR.push(armado);`: `finish()` espera la película antes de dar READY.
