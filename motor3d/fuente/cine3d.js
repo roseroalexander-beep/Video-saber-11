@@ -240,3 +240,47 @@ export function pinceladas(ST, o = {}) {
     g.clearRect(0, 0, 1080, 1920); if (t < desde) return;
     for (const [P0, Cc, P1, w, col, s, a] of arcos) { const p = ease((t - desde - a) / .6); if (p > 0) pincelada(g, P0, Cc, P1, w, col, s, p); } };
 }
+
+/* ------------------------------ estilo «Ilustración semirrealista» (15-dic-2026, elegido por Alex de las Muestras 6–8) ------------------------------
+   Personajes y escenarios detallados del motor, pintados como la ilustración de referencia de Alex: sombras frías, luces cálidas,
+   bandas de luz suaves, trazo fino en los bordes y grano de pincel. La hora del día se respeta: el cielo y la luz son los de la atmósfera base.
+   Uso:  const ATM = P3D.atmIlustracion('mediodia');   // o 'nublado', 'atardecer', 'noche'
+         …crearPelicula(cont, { atm: ATM })  y después  P3D.pasoIlustracion(P)  (va antes de la salida de color; una sola vez). */
+const ILU_MEDIODIA = { base: 'mediodia', cielo: [[0, '#6fa4cf'], [.42, '#a9cbe4'], [.7, '#e1ecf1'], [1, '#f5efe4']], sol: ['#fff0d8', 3.4, [9, 12, 14]], disco: ['#fffbe8', 2.8, [60, 55, 85], true], relleno: ['#cfe4f4', .9],
+  hemi: ['#dbe8f4', '#8a7464', 1.45], niebla: ['#dfe9ee', .003], expo: .9, polvo: .4, nubes: ['#ffffff', '#b9c6d8', 9],
+  grado: { sh: [.88, .96, 1.1], hi: [1.02, 1.0, .97], mix: .4, sat: 1.14, sel: 0, hatch: 0, clar: .35, vig: .96 } };
+export function atmIlustracion(base = 'mediodia', cambios = {}) {
+  if (!ATM[base]) throw new Error('P3D: atmósfera desconocida ' + base + ' (mediodia, nublado, atardecer, noche)');
+  const b = ATM[base], noche = base === 'noche';
+  const a = base === 'mediodia' ? JSON.parse(JSON.stringify(ILU_MEDIODIA)) : { base, expo: b.expo * .92, niebla: [b.niebla[0], b.niebla[1] * .6],
+    grado: { sh: noche ? [.8, .95, 1.15] : [.88, .96, 1.1], hi: noche ? [1.1, 1, .86] : [1.03, 1, .95], mix: .4, sat: b.grado.sat * 1.06, sel: 0, hatch: 0, clar: .35, vig: Math.max(b.grado.vig, noche ? .6 : .9) } };
+  const todo = JSON.parse(JSON.stringify(b));   // la atmósfera completa (cielo, sol, luces…), para poder leer ATM.cielo, ATM.sol, etc. en el video
+  return Object.assign(todo, a, cambios, { base, grado: Object.assign({}, b.grado, a.grado, cambios.grado || {}) });
+}
+/* pasada de ilustración. op: bandas (4) · mezcla de bandas (.5) · frio (sombras azuladas, .65) · calido (luces cálidas, .5) · linea (trazo, .7) · grano (.025) */
+export function pasoIlustracion(P, op = {}) {
+  if (P.ilustracion) return P.ilustracion;
+  const o = Object.assign({ bandas: 4, mezcla: .5, frio: .65, calido: .5, linea: .7, grano: .025 }, op);
+  const mat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(P.W, P.H) }, uB: { value: o.bandas }, uM: { value: o.mezcla }, uF: { value: o.frio }, uC: { value: o.calido }, uL: { value: o.linea }, uG: { value: o.grano } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uB, uM, uF, uC, uL, uG; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      vec3 sr(vec2 uv){ vec3 c = texture2D(tDiffuse, uv).rgb; c = c / (1. + c * .18); return pow(max(c, 0.), vec3(1. / 2.2)); }
+      float lu(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+      void main(){ vec2 e = 1.5 / uRes; vec3 s = sr(vUv); float L = lu(s);
+        float q = floor(L * uB) / uB, f = fract(L * uB), Lq = q + smoothstep(.3, .7, f) / uB, Ln = mix(L, Lq, uM);
+        vec3 c = s * (Ln / max(L, 1e-3));
+        c = mix(c, c * vec3(.8, .92, 1.06) + vec3(.0, .015, .04), smoothstep(.55, .12, Ln) * uF);
+        c = mix(c, c * vec3(1.03, 1.0, .97), smoothstep(.55, .95, Ln) * uC);
+        float tl = lu(sr(vUv + vec2(-e.x, e.y))), tr = lu(sr(vUv + e)), bl = lu(sr(vUv - e)), br = lu(sr(vUv + vec2(e.x, -e.y)));
+        float gx = tr + br - tl - bl, gy = tl + tr - bl - br, ed = smoothstep(.13, .34, length(vec2(gx, gy)));
+        c = mix(c, c * .45 + vec3(.07, .045, .05), ed * uL);
+        c *= 1. - uG * .6 + uG * vn(vUv * uRes * vec2(.18, .5));
+        c = pow(max(c, 0.), vec3(2.2)); c = c / max(1. - c * .18, .05);
+        gl_FragColor = vec4(c, 1.); }` });
+  const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); qm.frustumCulled = false; qs.add(qm);
+  const paso = { enabled: true, needsSwap: true, clear: false, renderToScreen: false, mat, setSize() {}, dispose() {}, render(r, w, rd) { mat.uniforms.tDiffuse.value = rd.texture; r.setRenderTarget(this.renderToScreen ? null : w); r.render(qs, qc); } };
+  const io = P.comp.passes.findIndex(p => p.isOutputPass); P.comp.passes.splice(io < 0 ? P.comp.passes.length : io, 0, paso);
+  return P.ilustracion = paso;
+}
