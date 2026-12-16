@@ -258,6 +258,7 @@ function buildHeader(title, tIn = 5) {
 }
 /* ---------- portada (tiras fijas de los lotes anteriores) ---------- */
 function buildCover(cfg) {
+  if (cfg.viva) return portadaViva(cfg);   // portada viva (16-dic-2026): el recuadro es un avance animado de la película
   const cv = h('div', { id: 'cover' }, ST);
   const bgc = h('div', { class: 'abs', style: `inset:0;background:linear-gradient(180deg,${cfg.bg0},${cfg.bg1})` }, cv);
   // ilustración de la historieta (la escena de la película a escala)
@@ -282,6 +283,66 @@ function buildCover(cfg) {
     if (t >= 5.0) return;
     all.forEach((w, i) => { const rb = (i % 2 ? 1 : -1) * .012 * Math.sin(t * 2.1 + i), pop = i >= 5 && i <= 6 ? 1 + .025 * Math.max(0, Math.sin(t * 3.2 - i)) : 1; w.style.transform = `rotate(${rb}rad) scale(${pop})`; });
     artUpd(t);
+  });
+}
+/* ---------- portada viva (16-dic-2026, aprobada por Alex) ----------
+   Las mismas tiras, en su sitio desde el primer cuadro (sirven de miniatura), que respiran en el pulso (120 por minuto).
+   El recuadro de la historieta es un avance de la película en tres golpes y una entrada:
+     0–1,5 s el lugar · 1,5–3 s la acción · 3–4,2 s suspenso (impacto en tres tintas de marca, congelado, sello y latidos) · 4,2–5 s entrada:
+     las tiras salen en el pulso y el recuadro crece hasta el lugar de la película, que sigue sin corte.
+   Imágenes en cfg.viva.dir (las arma motor/avance.py desde los cuadros ya renderizados): a_00…a_44 (lugar), b_00…b_44 (acción),
+   c.jpg (suspenso) y d0.jpg (la película en t = 5,0). cfg.viva.sello: texto del sello («¿ENTRA?»). cfg.viva.peli: [x, y, ancho, alto] de la película. */
+function portadaViva(cfg) {
+  const V = Object.assign({ dir: 'caja', sello: '¿LO LOGRA?', peli: [0, 975, 1080, 945] }, cfg.viva === true ? {} : cfg.viva), D = V.dir;
+  const BEAT = .5, salto = (t, f = 0) => { const u = ((t / BEAT + f) % 1 + 1) % 1; return 4 * u * (1 - u); };
+  const sm = x => { x = clamp(x); return x * x * (3 - 2 * x); }, bk = p => { const s = 1.9; p = clamp(p); return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2); };
+  const artY = cfg.artY || 700, artH = cfg.artH || 560;
+  const cv = h('div', { id: 'cover' }, ST);
+  const bgc = h('div', { class: 'abs', style: `inset:0;background:linear-gradient(180deg,${cfg.bg0},${cfg.bg1})` }, cv);
+  const artW = h('div', { class: 'abs', style: `left:40px;top:${artY}px;width:1000px;height:${artH}px;border-radius:24px;overflow:hidden;border:5px solid #1f2a44;box-shadow:9px 13px 12px rgba(31,42,68,.3);z-index:2;background:#cfe6f2` }, cv);
+  const img = h('img', { style: 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover' }, artW);
+  const fx = h('canvas', { style: 'position:absolute;left:0;top:0;width:100%;height:100%' }, artW); fx.width = 990; fx.height = 550; const g = fx.getContext('2d');
+  const fl = h('div', { style: 'position:absolute;inset:0;background:#fffcf0;opacity:0' }, artW);
+  const mkS = (html, y, size, cls, rot, st = '') => { const w = strip(cv, html, 540, y, size, cls, { style: st }); w._e.style.transform = `rotate(${rot}rad)`; w.style.zIndex = 3; return w; };
+  const s1 = mkS('SABER 11', 40, 150, 'ink', -.02, 'letter-spacing:4px;padding:.02em .35em'), s2 = mkS('MATEMÁTICAS', 262, 78, 'teal', .015, 'letter-spacing:3px');
+  const t1 = mkS(cfg.tema1, 400, cfg.tema1Size || 96, 'gold', -.012), t2 = cfg.tema2 ? mkS(cfg.tema2, 530, cfg.tema2Size || 64, 'gold', .01) : null;
+  const lab = mkS('Historieta: ' + cfg.historieta, artY - 26, 40, 'red', -.025); lab.style.zIndex = 4;
+  const g1 = mkS(cfg.gancho1, 1290, cfg.ganchoSize || 112, '', -.018, 'padding:.04em .4em'), g2 = mkS(cfg.gancho2, 1452, cfg.ganchoSize || 112, '', .014, 'padding:.04em .4em');
+  const pq = mkS(cfg.pregunta, 1640, 46, 'red', -.01, 'letter-spacing:2px');
+  [t1, t2, g1, g2].forEach(w => w && fit(w._e, 1010, parseFloat(w._e.style.fontSize)));
+  const SALE = [[s1, 4.22, -1], [s2, 4.27, -1], [t1, 4.32, -1], [t2, 4.37, -1], [lab, 4.2, -1], [g1, 4.22, 1], [g2, 4.27, 1], [pq, 4.32, 1]].filter(x => x[0]);
+  { const st = document.createElement('style'); st.textContent = "@font-face{font-family:Fredoka;src:url(../../motor/Fredoka.ttf)}"; document.head.appendChild(st); (window.ESPERAR = window.ESPERAR || []).push(document.fonts.load('700 60px Fredoka').catch(() => {})); }
+  const imC = new Image(); imC.src = D + '/c.jpg'; (window.ESPERAR = window.ESPERAR || []).push(imC.decode().catch(() => {}));
+  const fuente = t => t < 1.5 ? `${D}/a_${String(Math.min(44, Math.round(t * 30))).padStart(2, '0')}.jpg` : t < 3.0 ? `${D}/b_${String(Math.min(44, Math.round((t - 1.5) * 30))).padStart(2, '0')}.jpg` : t < 4.2 ? D + '/c.jpg' : D + '/d0.jpg';
+  function impacto() { g.save(); g.translate(495, 275); g.scale(1.06, 1.06); g.drawImage(imC, -495, -275, 990, 550); g.restore(); const d = g.getImageData(0, 0, 990, 550), a = d.data, C = [[255, 252, 240], [200, 16, 46], [31, 42, 68]];
+    for (let i = 0; i < a.length; i += 4) { const L = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 255, c = L > .6 ? C[0] : L > .33 ? C[1] : C[2]; a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; } g.putImageData(d, 0, 0); }
+  function sello(txt, k) { if (k <= 0) return; const tam = 132; g.save(); g.translate(500, 270); g.rotate(-.08 + .03 * Math.sin(k * 9)); g.scale(k, k); g.font = `700 ${tam}px Fredoka, Poppins`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    let f = tam; while (g.measureText(txt).width > 860 && f > 60) { f -= 6; g.font = `700 ${f}px Fredoka, Poppins`; }
+    g.fillStyle = '#1f2a44'; g.fillText(txt, 9, 11); g.lineWidth = f * .17; g.strokeStyle = '#1f2a44'; g.strokeText(txt, 0, 0); g.fillStyle = '#FFD234'; g.fillText(txt, 0, 0); g.restore(); }
+  function rayos(a, rot) { if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate(500, 270); g.rotate(rot); g.fillStyle = '#FFD234'; g.strokeStyle = '#1f2a44'; g.lineWidth = 4;
+    for (let i = 0; i < 18; i++) { const u = i / 18 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(u) * 260, Math.sin(u) * 260); g.lineTo(Math.cos(u + .1) * 260, Math.sin(u + .1) * 260); g.closePath(); g.fill(); g.stroke(); } g.restore(); }
+  function enfoque(t) { g.save(); g.globalAlpha = .55; g.strokeStyle = '#ffffff'; let sd = 7;
+    for (let i = 0; i < 70; i++) { sd = (sd * 16807) % 2147483647; const u = (sd / 2147483647) * Math.PI * 2, j = ((i * 37 + Math.floor(t * 12) * 11) % 100) / 100, r0 = 330 + 140 * j;
+      g.lineWidth = 2 + 6 * ((i * 13) % 7) / 7; g.beginPath(); g.moveTo(495 + Math.cos(u) * r0, 275 + Math.sin(u) * r0 * .62); g.lineTo(495 + Math.cos(u) * 720, 275 + Math.sin(u) * 446); g.stroke(); } g.restore(); }
+  sfx('whoosh', 1.45, .5); sfx('thud', 3.0, .8); sfx('whoosh', 4.2, .5);
+  let ult = '';
+  CUSTOM.push(t => {
+    cv.style.visibility = t < 5.0 ? 'visible' : 'hidden'; if (t >= 5.0) return;
+    const f = fuente(t); if (f !== ult) { ult = f; img.src = f; window.DIO_PROMISE = img.decode().catch(() => {}); }
+    const lat = t > 3.0 && t < 4.2 ? .028 * (Math.exp(-(((t - 3.5) / .07) ** 2)) + Math.exp(-(((t - 4.0) / .07) ** 2))) : 0;
+    img.style.transform = `scale(${(t < 1.5 ? 1 + t * .035 : t < 3.0 ? 1.02 + (t - 1.5) * .02 : t < 4.2 ? 1.06 + (t - 3.0) * .05 : 1) + lat})`;
+    fl.style.opacity = (Math.max(0, 1 - Math.abs(t - 1.5) / .12, 1 - Math.abs(t - 4.2) / .12) * .85).toFixed(3);
+    g.clearRect(0, 0, 990, 550);
+    if (t >= 3.0 && t < 3.067) impacto();
+    else if (t >= 3.067 && t < 3.4) { g.fillStyle = `rgba(255,252,240,${(.42 - (t - 3.067) * 1.25).toFixed(3)})`; g.fillRect(0, 0, 990, 550); }
+    if (t >= 3.0 && t < 4.2) { enfoque(t); const k = bk((t - 3.2) / .3); rayos(Math.min(1, k) * Math.max(0, 1 - (t - 3.6) / .5), (t - 3.2) * .5); sello(V.sello, k * (1 + .05 * salto(t))); }
+    const golpe = t > 3.0 && t < 3.45 ? Math.exp(-(t - 3.0) * 9) * Math.sin((t - 3.0) * 34) : 0;
+    SALE.forEach(([w, a0, dir], i) => { const rb = (i % 2 ? 1 : -1) * .012 * Math.sin(t * 2.1 + i), hop = t < 4.2 ? -4 * salto(t, i % 2 ? .5 : 0) : 0, p = clamp((t - a0) / .32), e = p * p;
+      w.style.opacity = w === lab ? 1 - clamp((t - 4.2) / .12) : 1;
+      w.style.transform = `translate(${(i % 2 ? 1 : -1) * 120 * e}px,${hop + golpe * 10 + dir * 1300 * e}px) rotate(${rb + (i % 2 ? .4 : -.4) * e + golpe * .02}rad) scale(${1 + .04 * golpe})`; });
+    const k = sm((t - 4.25) / .55), [px, py, pw, ph] = V.peli;
+    Object.assign(artW.style, { left: lerp(40, px, k) + 'px', top: lerp(artY, py, k) + 'px', width: lerp(1000, pw, k) + 'px', height: lerp(artH, ph, k) + 'px', borderWidth: lerp(5, 0, k) + 'px', borderRadius: lerp(24, 0, k) + 'px' });
+    bgc.style.opacity = 1 - sm((t - 4.78) / .2); cv.style.opacity = 1 - sm((t - 4.84) / .15);
   });
 }
 /* ---------- cierre ---------- */

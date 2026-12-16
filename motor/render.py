@@ -44,7 +44,7 @@ with sync_playwright() as p:
         print('ERRORES', errs); raise
     if errs: print('ERRORES', errs[:5])
     def shot(t, f):
-        if pg.evaluate('t => new Promise(r => { window.seek(t); requestAnimationFrame(() => requestAnimationFrame(() => r(window.PERDIDO || 0))); })', t):
+        if pg.evaluate('t => new Promise(r => { window.seek(t); Promise.resolve(window.DIO_PROMISE).then(() => requestAnimationFrame(() => requestAnimationFrame(() => r(window.PERDIDO || 0)))); })', t):   # DIO_PROMISE: imagen del cuadro (portada viva, maqueta) ya decodificada
             print('se perdió el dibujo 3D (memoria): este proceso se reinicia'); sys.stdout.flush(); os._exit(3)   # si siguiera, las texturas saldrían negras
         pg.screenshot(path=f + '.tmp', type='jpeg', quality=90); os.replace(f + '.tmp', f)   # nunca queda un cuadro a medias
     falta = lambda f: not (os.path.exists(f) and os.path.getsize(f) > 1000)
