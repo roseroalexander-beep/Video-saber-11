@@ -49,6 +49,22 @@ Alex pidió que la película de abajo se vea más atractiva para redes. Entre oc
 ## Estilo «Pulso vivo» (16-dic-2026, aprobado por Alex)
 Cuatro modos de animación, uno por momento de la historia, con colores vivos, tinta índigo de contorno y un solo pulso de 120 por minuto: **Maqueta viva** (gancho y cierre, de Memphis Diorama), **Ilustración con energía** (la acción, Muestra 7 con más color), **Tableta a lápiz** (la matemática de arriba, sin recuadro) y **Ronda de concurso** (opciones y descartes con sellos). Ejemplo completo, cómo se arma y licencias: `ejemplos/pulso-vivo/LEEME.md`.
 
+## Portada viva (16-dic-2026, aprobada por Alex para el próximo lote)
+Las tiras de siempre, en su lugar desde el primer cuadro (sirven de miniatura), respiran en el pulso. El recuadro de la historieta deja de ser una foto: es un avance de la película en tres golpes y una entrada (0–1,5 s el lugar · 1,5–3 s la acción · 3–4,2 s suspenso con impacto en tres tintas de marca, congelado, sello y latidos · 4,2–5 s las tiras salen y el recuadro crece hasta la película, que sigue sin corte).
+- En `finish`: `portada: { viva: { sello: '¿ENTRA?' }, …lo de siempre… }`. El sello es una pregunta corta de la historia (≤ 12 letras), nunca la cuenta.
+- Dos pasadas, porque el avance sale de los cuadros del propio video:
+  1. `bash motor/rend.sh videos/NN` (todo el video; la portada sale sin avance).
+  2. `python3 motor/avance.py videos/NN --lugar T --accion T --suspenso T --rehacer` (o `--maqueta CARPETA I0` para abrir con la maqueta viva). `--accion`: 1,5 s de lo más movido; `--suspenso`: el instante justo antes del resultado.
+  3. `bash motor/rend.sh videos/NN` otra vez: solo rehace los cuadros 0–149.
+- `motor/render.py` espera la imagen de cada cuadro (`window.DIO_PROMISE`). Letra del sello: Fredoka (la baja `motor/setup.sh`).
+- Sonido de la portada (`sonido.json`): escenas `intriga` 0–3, silencio 3,05–4,15 (`vacios`) y `urgencia` 4,2–5, todas con `bpm: 120`; acentos `cortina` 1,5, `golpe` 3,0 y `sube` hasta 4,95; sucesos `swoosh_1` 1,42, `punch` 3,0, `boing_2` 3,22, `latido` 3,5 y 4,0, `swoosh_2` 4,2 y `aire_hondo` 4,3. Prototipo: «Portada viva demo» del 16-dic-2026.
+
+## Ola AlexRMate (16-dic-2026, el sello de personalidad que Alex eligió para todas las películas)
+Con la respuesta correcta, una ola de color sale del lugar de la matemática y recorre la escena.
+- Película 3D: `E.ola(t, tCorrecta, punto3D)` en la capa de energía (`ayudas/energia.js`): tinte cálido, anillos de marca con contorno tinta y chispas en el frente (opciones `dur`, `alcance`, `colores`).
+- Maqueta viva: `col2` en los materiales y `setSeason(x, z, radio)` (ver `ejemplos/pulso-vivo/maqueta/main.js`).
+- Sonido: acento `sube_golpe` y `acierto` en el mismo instante.
+
 ## Patrón de video.js (ejemplo completo: `ejemplos/pelicula-3d`)
 1. `MV.style.display = 'none'`: la película 3D reemplaza al SVG.
 2. `const armado = (async () => { … })(); ESPERAR.push(armado);`: `finish()` espera la película antes de dar READY.

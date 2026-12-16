@@ -33,6 +33,18 @@ const ENERGIA = (() => {
         fg.fillStyle = '#ffffff'; fg.fill(); fg.lineWidth = 6; fg.strokeStyle = tinta; fg.stroke();
         fg.beginPath(); fg.arc(bx, by, R + 9, 0, 7); fg.fillStyle = '#ffffff'; fg.fill(); fg.lineWidth = 6; fg.stroke(); fg.beginPath(); fg.arc(bx, by, R, 0, 7); fg.clip(); fg.drawImage(BC, bx - R, by - R, 2 * R, 2 * R); fg.restore();
       },
+      /* Ola AlexRMate (16-dic-2026, el sello que Alex eligió para todas las películas): con la respuesta correcta, una ola de color sale del lugar
+         de la matemática (punto 3D o [x, y] en pantalla) y recorre la escena: tinte cálido dentro, anillos de marca con contorno tinta y chispas en el frente. */
+      ola(t, t0, punto, op = {}) {
+        const d = t - t0, dur = op.dur || 1.8; if (d < 0 || d > dur) return;
+        const [cx, cy] = punto && punto.isVector3 ? scr(punto) : punto, R = (op.alcance || 1500) * (1 - Math.pow(1 - Math.min(1, d / 1.2), 2)), fin = Math.max(0, 1 - Math.max(0, d - (dur - .8)) / .8);
+        const cols = op.colores || ['#FFD234', '#FF5A5F', '#5EDFB0', '#5CC8FF'];
+        fg.save(); fg.globalCompositeOperation = 'soft-light'; const gr = fg.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, R));
+        gr.addColorStop(0, `rgba(255,210,52,${.6 * fin})`); gr.addColorStop(.85, `rgba(255,140,90,${.38 * fin})`); gr.addColorStop(1, 'rgba(255,210,52,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, W, H); fg.restore();
+        cols.forEach((c, i) => { const r = R - i * 46; if (r <= 0) return; fg.save(); fg.globalAlpha = .85 * fin; fg.lineWidth = 22 - i * 4; fg.strokeStyle = tinta; fg.beginPath(); fg.arc(cx, cy, r, 0, 7); fg.stroke(); fg.lineWidth = 15 - i * 3; fg.strokeStyle = c; fg.stroke(); fg.restore(); });
+        for (let i = 0; i < 26; i++) { const u = i / 26 * Math.PI * 2 + d * .6, rr = R + 20 * Math.sin(i * 7.1 + d * 9); fg.globalAlpha = fin; fg.fillStyle = cols[i % cols.length]; fg.beginPath(); fg.arc(cx + Math.cos(u) * rr, cy + Math.sin(u) * rr, Math.max(2, 7 + 4 * Math.sin(i + d * 12)), 0, 7); fg.fill(); }
+        fg.globalAlpha = 1;
+      },
       impacto(t, t0, colores = [[255, 255, 255], [219, 26, 51], [18, 5, 15]]) {
         if (t >= t0 && t < t0 + .067) { fg.drawImage(GLC, 0, 0); const d = fg.getImageData(0, 0, W, H), a = d.data;
           for (let i = 0; i < a.length; i += 4) { const L = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 255, c = L > .62 ? colores[0] : L > .32 ? colores[1] : colores[2]; a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; }
