@@ -23,6 +23,9 @@ G=https://raw.githubusercontent.com/google/fonts/main/ofl
 [ -f "$M/Outfit.ttf" ] || curl -sSfL -o "$M/Outfit.ttf" "$G/outfit/Outfit%5Bwght%5D.ttf" || true   # rótulos espaciados de la Serigrafía de viaje (OFL)
 [ -f "$M/Kalam-Bold.ttf" ] || curl -sSfL -o "$M/Kalam-Bold.ttf" "$G/kalam/Kalam-Bold.ttf" || true   # letra de marcador del Tablero de ingeniería (OFL)
 [ -f "$M/UncialAntiqua.ttf" ] || curl -sSfL -o "$M/UncialAntiqua.ttf" "$G/uncialantiqua/UncialAntiqua-Regular.ttf" || true   # inscripciones de la Miniatura dorada (OFL)
+[ -f "$M/Silkscreen.ttf" ] || curl -sSfL -o "$M/Silkscreen.ttf" "$G/silkscreen/Silkscreen-Regular.ttf" || true   # letra de píxeles del RPG de 16 bits (OFL)
+[ -f "$M/Silkscreen-Bold.ttf" ] || curl -sSfL -o "$M/Silkscreen-Bold.ttf" "$G/silkscreen/Silkscreen-Bold.ttf" || true
+[ -f "$M/PatrickHand.ttf" ] || curl -sSfL -o "$M/PatrickHand.ttf" "$G/patrickhand/PatrickHand-Regular.ttf" || true   # notas a mano de las Notas visuales (OFL)
 for w in SemiBold Bold; do [ -f "$M/ShipporiMincho-$w.ttf" ] || { curl -sSfL -o /tmp/sm-$w.ttf "$G/shipporiminchob1/ShipporiMinchoB1-$w.ttf" && pyftsubset /tmp/sm-$w.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2212,U+00B0" --output-file="$M/ShipporiMincho-$w.ttf"; } || true; done   # cartelas del formato Ukiyo-e (OFL; solo letras latinas)
 # textura
 [ -f "$M/lija.png" ] || python3 -I "$M/lija.py"
