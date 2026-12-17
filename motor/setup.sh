@@ -14,6 +14,8 @@ G=https://raw.githubusercontent.com/google/fonts/main/ofl
 [ -f "$M/IBMPlexMono-Medium.ttf" ] || curl -sSfL -o "$M/IBMPlexMono-Medium.ttf" "$G/ibmplexmono/IBMPlexMono-Medium.ttf" || true   # cifras de los formatos Lemo-Opuscar (OFL)
 [ -f "$M/Poppins-Black.ttf" ] || curl -sSfL -o "$M/Poppins-Black.ttf" "$G/poppins/Poppins-Black.ttf" || true   # títulos del formato Pictogramas (OFL)
 [ -f "$M/AlfaSlabOne.ttf" ] || curl -sSfL -o "$M/AlfaSlabOne.ttf" "$G/alfaslabone/AlfaSlabOne-Regular.ttf" || true   # letreros del formato Caricatura años 50 (OFL)
+[ -f "$M/Newsreader.ttf" ] || curl -sSfL -o "$M/Newsreader.ttf" "$G/newsreader/Newsreader%5Bopsz,wght%5D.ttf" || true   # palabras en el piso, formato Gente isométrica (OFL)
+[ -f "$M/ArchitectsDaughter.ttf" ] || curl -sSfL -o "$M/ArchitectsDaughter.ttf" "$G/architectsdaughter/ArchitectsDaughter-Regular.ttf" || true   # letra de dibujante, formato Plano azul (OFL)
 # textura
 [ -f "$M/lija.png" ] || python3 -I "$M/lija.py"
 # modelo de transcripción (Whisper small, GitHub de k2-fsa)
