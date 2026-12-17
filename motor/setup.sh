@@ -16,6 +16,8 @@ G=https://raw.githubusercontent.com/google/fonts/main/ofl
 [ -f "$M/AlfaSlabOne.ttf" ] || curl -sSfL -o "$M/AlfaSlabOne.ttf" "$G/alfaslabone/AlfaSlabOne-Regular.ttf" || true   # letreros del formato Caricatura años 50 (OFL)
 [ -f "$M/Newsreader.ttf" ] || curl -sSfL -o "$M/Newsreader.ttf" "$G/newsreader/Newsreader%5Bopsz,wght%5D.ttf" || true   # palabras en el piso, formato Gente isométrica (OFL)
 [ -f "$M/ArchitectsDaughter.ttf" ] || curl -sSfL -o "$M/ArchitectsDaughter.ttf" "$G/architectsdaughter/ArchitectsDaughter-Regular.ttf" || true   # letra de dibujante, formato Plano azul (OFL)
+[ -f "$M/Archivo.ttf" ] || curl -sSfL -o "$M/Archivo.ttf" "$G/archivo/Archivo%5Bwdth,wght%5D.ttf" || true   # grotesca del formato Suizo (OFL)
+for w in SemiBold Bold; do [ -f "$M/ShipporiMincho-$w.ttf" ] || { curl -sSfL -o /tmp/sm-$w.ttf "$G/shipporiminchob1/ShipporiMinchoB1-$w.ttf" && pyftsubset /tmp/sm-$w.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2212,U+00B0" --output-file="$M/ShipporiMincho-$w.ttf"; } || true; done   # cartelas del formato Ukiyo-e (OFL; solo letras latinas)
 # textura
 [ -f "$M/lija.png" ] || python3 -I "$M/lija.py"
 # modelo de transcripción (Whisper small, GitHub de k2-fsa)
