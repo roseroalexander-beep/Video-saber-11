@@ -11,6 +11,7 @@ cp /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf "$M"/
 G=https://raw.githubusercontent.com/google/fonts/main/ofl
 [ -f "$M/Fredoka.ttf" ] || curl -sSfL -o "$M/Fredoka.ttf" "$G/fredoka/Fredoka%5Bwdth,wght%5D.ttf" || true
 [ -f "$M/Caveat.ttf" ] || curl -sSfL -o "$M/Caveat.ttf" "$G/caveat/Caveat%5Bwght%5D.ttf" || true
+[ -f "$M/IBMPlexMono-Medium.ttf" ] || curl -sSfL -o "$M/IBMPlexMono-Medium.ttf" "$G/ibmplexmono/IBMPlexMono-Medium.ttf" || true   # cifras de los formatos Lemo-Opuscar (OFL)
 # textura
 [ -f "$M/lija.png" ] || python3 -I "$M/lija.py"
 # modelo de transcripción (Whisper small, GitHub de k2-fsa)
