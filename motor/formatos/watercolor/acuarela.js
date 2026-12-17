@@ -220,7 +220,16 @@ const AQ = (() => {
       const im = g.getImageData(0, 0, 256, 256), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = (RNG() - .5) * 26; d[i] += v; d[i + 1] += v; d[i + 2] += v; } g.putImageData(im, 0, 0); }); PIG = c.createPattern(cv, 'repeat'); }
     return PIG;
   }
+  /* AQ.modo = 'cel' (formato Caricatura años 50): color plano corrido unos px del contorno, sombra plana dura, tinta cerrada */
+  const CEL = { dx: 3, dy: 3, tinta: '#2b2420' };
+  function piezaCel(c, ruta, col, o) {
+    c.save(); c.save(); c.translate(CEL.dx, CEL.dy); ruta(); c.fillStyle = col; c.fill();
+    const b = o.caja || [-60, -60, 120, 120]; ruta(); c.clip(); c.fillStyle = osc(col, .22); c.beginPath();
+    c.moveTo(b[0] - 30, b[1] + b[3] * .28); c.lineTo(b[0] + b[2] * .42, b[1] + b[3] + 30); c.lineTo(b[0] - 30, b[1] + b[3] + 30); c.closePath(); c.fill(); c.restore();
+    ruta(); c.lineWidth = (o.lw ?? 2.6) * 1.3; c.strokeStyle = CEL.tinta; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); c.restore();
+  }
   function pieza(c, ruta, col, o = {}) {
+    if (API.modo === 'cel') return piezaCel(c, ruta, col, o);
     c.save(); ruta(); c.fillStyle = col; c.fill();
     c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = .55; c.fillStyle = pigmento(c); c.fill(); c.restore();
     // segundo tono: sombra del lado contrario a la luz (la luz viene de arriba a la derecha)
@@ -350,6 +359,7 @@ const AQ = (() => {
       c.stroke();
       // nariz de perfil y fosa
       c.strokeStyle = rgba(osc(cfg.piel, .5), .9); c.lineWidth = 2.2; c.beginPath(); c.moveTo(R * .78, -R * .12); c.quadraticCurveTo(R * 1.02, R * .2, R * .82, R * .3); c.quadraticCurveTo(R * .74, R * .33, R * .7, R * .28); c.stroke();
+      if (cfg.bigote) { c.save(); c.fillStyle = cfg.bigote; c.strokeStyle = TINTA; c.lineWidth = 1.6; c.beginPath(); c.moveTo(R * .36, R * .44); c.quadraticCurveTo(R * .6, R * .3, R * .86, R * .42); c.quadraticCurveTo(R * .9, R * .55, R * .74, R * .5); c.quadraticCurveTo(R * .6, R * .44, R * .46, R * .52); c.quadraticCurveTo(R * .34, R * .54, R * .36, R * .44); c.closePath(); c.fill(); c.stroke(); c.restore(); }
       // boca (habla: se abre por sílabas)
       const ab = st.habla > 0 ? (.25 + .75 * Math.abs(Math.sin(t * 13 + seed))) * st.habla : 0, my = R * .55, mx = R * .58;
       c.fillStyle = '#7a3a33'; c.strokeStyle = osc(cfg.labios || '#9a5248', .4); c.lineWidth = 2;
@@ -372,6 +382,7 @@ const AQ = (() => {
   }
   /* camina por tramos: [[t0, t1, x0, x1], …] → {x, d, moving, face} (igual que walker del motor) */
   const paso = walker;
-  return { W, H, mulberry, conSemilla, rnd, pick, vnoise, rgba, osc, clr, qcurve, polar, mk, trazo: drawS, lista: drawList, clump, edgeOf, aguada, banda,
-    lienzo, hacer, papel, grano, pelicula, capa, lluvia, salpicas, niebla, barrido, nota, pieza, capsula, persona, paso, TINTA };
+  const API = { W, H, mulberry, conSemilla, rnd, pick, vnoise, rgba, osc, clr, qcurve, polar, mk, trazo: drawS, lista: drawList, clump, edgeOf, aguada, banda,
+    lienzo, hacer, papel, grano, pelicula, capa, lluvia, salpicas, niebla, barrido, nota, pieza, capsula, persona, paso, TINTA, CEL, modo: 'acuarela' };
+  return API;
 })();

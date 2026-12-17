@@ -12,6 +12,8 @@ G=https://raw.githubusercontent.com/google/fonts/main/ofl
 [ -f "$M/Fredoka.ttf" ] || curl -sSfL -o "$M/Fredoka.ttf" "$G/fredoka/Fredoka%5Bwdth,wght%5D.ttf" || true
 [ -f "$M/Caveat.ttf" ] || curl -sSfL -o "$M/Caveat.ttf" "$G/caveat/Caveat%5Bwght%5D.ttf" || true
 [ -f "$M/IBMPlexMono-Medium.ttf" ] || curl -sSfL -o "$M/IBMPlexMono-Medium.ttf" "$G/ibmplexmono/IBMPlexMono-Medium.ttf" || true   # cifras de los formatos Lemo-Opuscar (OFL)
+[ -f "$M/Poppins-Black.ttf" ] || curl -sSfL -o "$M/Poppins-Black.ttf" "$G/poppins/Poppins-Black.ttf" || true   # títulos del formato Pictogramas (OFL)
+[ -f "$M/AlfaSlabOne.ttf" ] || curl -sSfL -o "$M/AlfaSlabOne.ttf" "$G/alfaslabone/AlfaSlabOne-Regular.ttf" || true   # letreros del formato Caricatura años 50 (OFL)
 # textura
 [ -f "$M/lija.png" ] || python3 -I "$M/lija.py"
 # modelo de transcripción (Whisper small, GitHub de k2-fsa)
