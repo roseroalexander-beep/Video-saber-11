@@ -42,7 +42,7 @@
   ALA.m.castShadow = false; OJO.m.castShadow = false; POOLS.push(CUE, OJO, ALA);
   /* pone una cigarra en (x, y, z) mirando ry; vuela: abre las alas y las bate; ala: color del grupo */
   const cig = (x, y, z, ry, ala, t, vuela = 0, s = 1, pitch = 0) => { const fx = Math.sin(ry), fz = Math.cos(ry); CUE.pon(x, y, z, s, [pitch, ry, 0]); for (const q of [-1, 1]) OJO.pon(x + fx * .07 * s + q * fz * .035 * s, y + .015 * s, z + fz * .07 * s - q * fx * .035 * s, s, [0, 0, 0], '#c8102e');
-    const ab = vuela ? .5 + .9 * Math.abs(Math.sin(t * 60 + x * 9)) : .12; for (const q of [-1, 1]) ALA.pon(x - fx * .01, y + .03 * s, z - fz * .01, s, [vuela ? 0 : -.25, ry + q * ab, 0], ala); };
+    const ab = vuela ? .5 + .9 * Math.abs(Math.sin(t * 60 + x * 9)) : .12; for (const q of [-1, 1]) ALA.pon(x - fx * .01, y + .03 * s, z - fz * .01, s, [vuela ? 0 : -.15, ry + q * ab, vuela ? 0 : q * .55], ala); };
   const NIN = pool(new THREE.CapsuleGeometry(.05, .1, 4, 8), mt('#8a6a3a', { roughness: .8 }), 80); POOLS.push(NIN);
   /* utilería: el contador de Hannah, la agenda de Luisa y una lupa */
   const CON = sue(g => { en(g, B(.07, .1, .04), mt('#c8ccd0', { metalness: .6, roughness: .3 }), 0, 0, 0); en(g, B(.05, .02, .01), STD('#20262c'), 0, .02, .021, { s: false }); });
