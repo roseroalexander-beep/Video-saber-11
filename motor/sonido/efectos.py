@@ -50,6 +50,8 @@ class Efectos:
         if k == 'sala_tormenta': Y += fil(fuera(), 60, 620) * .7 + s.largo('rain_1', dur, .3, 9.4, lo=500, hi=3200) * .10 + (np.sin(2 * np.pi * 120 * t) * .003 + np.sin(2 * np.pi * 180 * t) * .0012)[:, None]   # la tormenta detrás del vidrio y los equipos encendidos
         if k == 'mar_calma': Y += fil(ruido(r, dur)[:n], 180, 1900) * .06 * oleaje(.11, .25, 3) + s.largo('river_1', dur, .3, 9, hi=1500) * .12 * oleaje(.09, .3) + s.largo('wind', dur, 1.6, 4.6, hi=700) * .07
         if k == 'artico': Y += s.largo('wind', dur, 1.5, 4.6, tono=1.08, hi=1800) * .42 * ond(.12, .45) + s.largo('wind', dur, 1.4, 4.4, tono=1.6)[:, ::-1] * .12 * ond(.07, .6) + fil(ruido(r, dur)[:n], 2600, 7000) * .004 * ond(.2, .7)
+        if k == 'estadio':   # multitud en un estadio de noche: muchas voces en bandas de ruido que respiran a destiempo (Reto 12, video 03)
+            Y += fil(ruido(r, dur)[:n], 300, 2600) * .045 * ond(.06, .35) + fil(ruido(r, dur)[:n], 500, 1500) * .03 * ond(.23, .5) + rumor(120, .04)
         if k == 'laboratorio': Y += rumor(240, .04) + fil(ruido(r, dur)[:n], 300, 2200) * .006 + (np.sin(2 * np.pi * 120 * t) * .0016)[:, None]
         return orilla(Y, min(.5, dur / 4), min(.6, dur / 4))
     # ------------------------------ sucesos de la película ------------------------------

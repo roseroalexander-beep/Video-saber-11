@@ -17,7 +17,7 @@ python3 motor/sonido/mezcla.py videos/NN voz.wav       # → videos/NN/mix.wav (
 | `musica.escenas` | `{a, b, emocion, fuerza}`: los límites son los cortes de la película; la música cambia ahí |
 | `musica.acentos` | `{t, tipo, fuerza}`: `sube` (platillo que crece hasta `t`), `golpe`, `sube_golpe`, `brillo` (arpa), `cae`, `cortina` |
 | `musica.nombre`, `semilla`, `tono`, `paleta` | el tema propio sale de la semilla (o del nombre). Paletas: `andina`, `orquesta`, `selva`, `laboratorio` |
-| `ambientes` | `{a, b, k, v}`: `ciudad`, `avenida`, `parque`, `cabina`, `barrio`, `noche`, `ventarron`, `tormenta`, `sala_tormenta`, `mar_calma`, `artico`, `laboratorio` |
+| `ambientes` | `{a, b, k, v}`: `ciudad`, `avenida`, `parque`, `cabina`, `barrio`, `noche`, `ventarron`, `tormenta`, `sala_tormenta`, `mar_calma`, `artico`, `laboratorio`, `estadio` (multitud) |
 | `pelicula` | `{t, k, v, pan}`: el golpe del sonido cae en `t`. Nombres en `efectos.py`, o el nombre de cualquier efecto del banco |
 | `mate` | `{t, k, …}`: `dato`, `valor` (x, lo, hi), `cuenta` (n), `opera`, `parcial`, `suma`, `resultado`, `opcion` (i), `error`, `descarta`, `acierto`, `onda` (alto), `salta` (n), `luces` (n), `invita`, `aparece` |
 | `parlante` | `{a, b}`: música que sale de un aparato dentro de la historia |
