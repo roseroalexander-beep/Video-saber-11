@@ -245,6 +245,13 @@ Hay 24 recetas listas: `ejemplos/vestuario-3d/catalogo.html`. Prueba caminando y
 
 Sonidos nuevos en `motor/mix.py`: `lluvia`, `trueno` y `gota`.
 
+**Lecciones del Reto 12 en Película 3D (17–18 dic-2026; ejemplos en `ejemplos/reto12-3d`)**
+- `videos/NN/caja` debe existir durante el primer render, porque la portada viva la dibuja: si falta, los procesos se caen. Se copia la de otro video y `motor/avance.py --rehacer` la rehace.
+- En `fusiona`, cada pieza con un solo material: los arreglos de materiales dentro de un grupo fusionado salen invisibles.
+- Con la cámara mirando hacia +z, la derecha de la pantalla es −x: los objetos que se leen de izquierda a derecha se ordenan al revés.
+- Para la portada viva se escogen momentos legibles: un plano casi blanco (una pizarra) se pierde en el papel recortado.
+- Los efectos solo con nombres de `motor/sonido/efectos.py` o del banco (`footsteps_gravel`, `boing_1`, …); `final.sh` se detiene con un nombre que no existe.
+
 **Lecciones del Reto 9 (8–9 dic-2026; ejemplos en `ejemplos/reto9`)**
 - Todo `pool(...)` o `suave(...)` se registra con `POOLS.push(...)`. Si no, nunca se reinicia y queda quieto o no aparece (chispas, abejas y llovizna se perdieron así en algunos videos).
 - Nombres que ya existen y no se repiten: `ST` (escenario del motor), `hash`, `palabra`, `congelar`; `flecha` y `cota` (zon2); `hT`, `MET`, `PLA`, `RJ`, `NEG`, `GRI`, `VID`, `AMA`, `BLA`, `MAO` (tren3d). Dentro de la película una sombra no da error de sintaxis, pero cambia lo que se dibuja.
