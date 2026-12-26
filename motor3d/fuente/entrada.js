@@ -19,6 +19,7 @@ import * as LUZ from './luz3d.js';
 import * as LUG from './lugares3d.js';
 import * as ANI from './animales3d.js';
 import * as INT from './interiores3d.js';
+import * as ARB from './arboles3d.js';
 window.THREE = THREE;
 const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 /* movimientos.js (setup3d.sh): unos 70 movimientos cotidianos grabados (nombres en movimientos.py: sentarse, sentado, senalar, hablar_gestos, escribir_tablero, barrer, bicicleta…) */
@@ -38,4 +39,4 @@ async function reparto(def, P) {
 }
 /* los letreros 3D se dibujan con Poppins: esperar la fuente antes de crear el escenario (si no, salen en letra con serifa) */
 const fuentes = () => Promise.all([document.fonts.load('700 96px Poppins'), document.fonts.load('700 40px ArialX'), document.fonts.ready]);
-window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes, VESTUARIO3D, ciu: CIU, mtr: MTR, pla: PLA, luz: LUZ, lug: LUG, ani: ANI, int: INT, rostroDe: REA.rostroDe, peliculaReal: (c, o) => REA.peliculaReal(c, o, cargarModelo) }, PER, PE2, ROS, HUM, CINE, ACT, AND, KIT);   // KIT al final: su crearPelicula decide entre toon y cine
+window.P3D = Object.assign({ THREE, cargarModelo, reparto, fuentes, VESTUARIO3D, ciu: CIU, mtr: MTR, pla: PLA, luz: LUZ, lug: LUG, ani: ANI, int: INT, arb: ARB, rostroDe: REA.rostroDe, peliculaReal: (c, o) => REA.peliculaReal(c, o, cargarModelo) }, PER, PE2, ROS, HUM, CINE, ACT, AND, KIT);   // KIT al final: su crearPelicula decide entre toon y cine

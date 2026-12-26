@@ -106,6 +106,7 @@ Otra acción: se busca en el índice de Carnegie Mellon (unas 2.500 tomas), se a
 | `fuente/ciudad3d.js` | casas con ventanas hundidas, rejas, balcones, portones, tejados, locales, postes y cables | `P3D.ciu.casa(O, { estilo, pisos, color… })` |
 | `fuente/lugares3d.js` | `panoramica`, `callejon`, `parque`, `ladera`, `iglesia`, `carro`, `sensor` | `P3D.lug.parque(L)` |
 | `fuente/plantas3d.js` | urapán, eucalipto, ciprés, arrayán, guayacán, matas y pasto | `P3D.pla.arbol({ tipo, alto })` |
+| `fuente/arboles3d.js` | roble, fresno, álamo, pino y arbustos con hojas y corteza reales (EZ-Tree, MIT); lejanos como fotos; luz de foto real (HDRI de Poly Haven, CC0) | `P3D.arb.arbol({ especie, alto, hojas })` · `P3D.arb.lejanos(P, o, sitios, estados)` · `P3D.arb.hdri(P, 'bosque')` (ejemplo en `ejemplos/arboles-reales`) |
 | `fuente/animales3d.js` | perro con pelaje, palomas que caminan y una `paloma` que vuela y se posa | `P3D.ani.perro({ color })` |
 | `fuente/interiores3d.js` | `cabina` de radio y objetos: micrófono, consola, portátil, audífonos, taza, libros, planta, silla, lámpara, parlante, reloj | `P3D.int.cabina(L)` |
 | `fuente/luz3d.js` | cielo con nubes, sol, sombra de rincón, bruma, desenfoque y color | `P3D.luz.crearLuz(canvas, w, h, { hora })` |
