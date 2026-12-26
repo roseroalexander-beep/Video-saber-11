@@ -34,6 +34,7 @@ async function cargarModelo(nombre = 'xbot') {
 async function reparto(def, P) {
   const g = await cargarModelo(), R = {};
   for (const k in def) { R[k] = def[k].ropa ? PE2.crearPersona(g, def[k]) : PER.crearPersonaje(g, def[k]);   // con { ropa }: personaje 2 (cuerpo y telas continuas)
+    R[k].clave = k;   // nombre del reparto (lo usa ayudas/movimiento.py en sus avisos)
     if (P) P.sc.add(R[k].raiz); }
   return R;
 }
