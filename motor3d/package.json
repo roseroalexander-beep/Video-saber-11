@@ -1,2 +1,2 @@
 { "name": "motor3d-alexrmate", "private": true, "version": "1.0.0",
-  "dependencies": { "three": "0.170.0", "esbuild": "0.24.0" } }
+  "dependencies": {"three": "0.170.0", "esbuild": "0.24.0", "@dgreenheck/ez-tree": "1.1.0", "@pmndrs/assets": "1.7.0"} }
